@@ -14,7 +14,7 @@ async function qrCheck(txt){ const m=/^PVQ1\.([A-Za-z0-9_-]+)\.(\d+)\.([0-9a-f]{
   if(!p.code&&typeof kCloud==='function'&&kCloud()){ const r=await syncPost('api/kqr',{txt:String(txt).trim()}); if(r.s!==200)return {err:'net',p}; if(r.j.err||!r.j.id)return {err:r.j.err||'bad',p}; return {p:P(r.j.id)||p} }
   if(!p.code)return {err:'bad',p}; const w=+m[2]; if(Math.abs(qrWin()-w)>QR_SLACK)return {err:'old',p}; if(await qrSig(qrSecret(p),p.id+'.'+w)!==m[3])return {err:'bad',p}; return {p} }
 /* ---- my code, on the person's own phone ---- */
-function qrCard(){ const m=me(); if(!m||m.noTrack)return ''; if(S.tt&&S.tt.dev&&!S.tt.dev.web&&S.tt.dev.kiosk)return ''; /* tablet only: the QR button sits in the clock card instead, so it is not said twice */ return `<div class="card pad qr-card"><div class="tx"><b>My QR code</b><small>Hold it up to the tablet at work to clock in or out without typing a PIN.</small></div><button class="btn pri qr-btn" data-a="qrMine">${ic('qr')}Show my QR code</button></div>` }
+function qrCard(){ const m=me(); if(!m||m.noTrack)return ''; if(S.tt&&S.tt.dev&&!S.tt.dev.web&&S.tt.dev.kiosk)return ''; /* tablet only: the QR button sits in the clock card instead, so it is not said twice */ return `<div class="card qr-card"><span>Clock in at the tablet without a PIN</span><button class="btn pri qr-btn" data-a="qrMine">${ic('qr')}My QR code</button></div>` }
 /* the card goes under the preview bar, not above it */
 const qrTop=h=>{ const c=qrCard(); if(!c)return h; const pb=(typeof previewBar==='function')?previewBar():''; return pb&&h.startsWith(pb)?pb+c+h.slice(pb.length):c+h };
 { const _c=V.clock; V.clock=()=>qrTop(_c()) }

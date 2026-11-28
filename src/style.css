@@ -919,3 +919,10 @@ table.kx-rt{width:100%;border-collapse:collapse;table-layout:fixed;min-width:640
 .locok{display:flex;gap:10px;align-items:flex-start;border:1px solid var(--ok,#12874a);border-radius:10px;padding:10px 12px}.locok svg{flex:0 0 22px;width:22px;height:22px;color:var(--ok,#12874a)}.locok span{display:grid;gap:4px;min-width:0}.locok b{font-size:15px;overflow-wrap:anywhere}.locok a{color:var(--pri);font-weight:600}
 .lochits{display:grid;gap:6px;margin-top:8px}.lochits .btn{justify-content:flex-start;text-align:left;white-space:normal;min-height:48px;height:auto;padding:8px 12px;line-height:1.3}
 .locadv{margin-bottom:12px}.locadv summary{cursor:pointer;color:var(--mut);font-size:14px;min-height:36px;display:flex;align-items:center}
+
+/* QR sections, slim (28 Nov 2026) */
+.qr-card{display:flex;align-items:center;gap:10px;flex-wrap:nowrap;margin:0 0 12px;padding:8px 8px 8px 14px}
+.qr-card>span{flex:1;min-width:0;font-size:15px;color:var(--mut)}
+.qr-card .qr-btn{min-height:44px;font-size:15px;padding:0 14px;flex:none;white-space:nowrap}
+@media(max-width:600px){ .qr-card .qr-btn{flex:none} }
+.clk-off{display:flex;align-items:center;gap:12px;flex-wrap:wrap;max-width:none}.clk-off .btn{width:auto;min-height:46px;white-space:nowrap}.clk-off small{flex:1;min-width:150px;color:var(--mut);font-size:14px;line-height:1.3}

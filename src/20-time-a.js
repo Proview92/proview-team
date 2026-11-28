@@ -12,7 +12,7 @@ const previewBar=()=>S.ui.real&&S.ui.real!==S.ui.me?`<div class="alert info" sty
 /* ----- clock card ----- */
 function clockBtns(p,big){ const w=whoState(p); const cls=big?'btn lg':'btn'; const id=`data-pid="${p.id}"`;
   /* phone and computer clock-in switched off: say where to clock in, instead of a button that refuses */
-  if(S.tt&&S.tt.dev&&!S.tt.dev.web){ if(!big||p.id!==(me()||{}).id)return ''; if(!S.tt.dev.kiosk||p.noTrack)return `<p class="mut" style="margin:0">Ask a manager to ${w.st==='out'?'clock you in':'clock you out'}.</p>`; return `<div class="clk-off"><button class="btn lg pri" data-a="qrMine">${ic('qr')}Show my QR code</button><small>${w.st==='out'?'Clock in':'Clock out'} at the tablet at work: hold this code up to its camera, or tap your name.</small></div>` }
+  if(S.tt&&S.tt.dev&&!S.tt.dev.web){ if(!big||p.id!==(me()||{}).id)return ''; if(!S.tt.dev.kiosk||p.noTrack)return `<p class="mut" style="margin:0">Ask a manager to ${w.st==='out'?'clock you in':'clock you out'}.</p>`; return `<div class="clk-off"><button class="btn pri" data-a="qrMine">${ic('qr')}Show my QR code</button><small>Scan it at the tablet to ${w.st==='out'?'clock in':'clock out'}.</small></div>` }
   if(w.st==='out')return `<button class="${cls} pri" data-a="clk" data-k="in" ${id}>${ic('play')}Clock in</button>`;
   if(w.st==='break')return `<button class="${cls} pri" data-a="clk" data-k="bend" ${id}>${ic('coffee')}End break</button><button class="${cls}" data-a="clk" data-k="out" ${id}>${ic('stop')}Clock out</button>`;
   return `<button class="${cls}" data-a="clk" data-k="bstart" ${id}>${ic('coffee')}Start break</button><button class="${cls} bad" data-a="clk" data-k="out" ${id}>${ic('stop')}Clock out</button>` }
