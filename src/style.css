@@ -932,3 +932,5 @@ table.rota tr.rme>td{background:var(--pril)}table.rota tr.rme>td.stk{background:
 table.rota.rost .stk{min-width:118px}table.rota.rost th,table.rota.rost td{padding-left:8px;padding-right:8px}
 @media(max-width:600px){table.rota.rost .stk .av{display:none}table.rota.rost .stk{min-width:96px}}
 table.kx-rt tr.kx-rg th{text-align:left;font-size:13px;letter-spacing:.06em;text-transform:uppercase;color:#aeb6d6;background:#161a30;padding:8px 10px}
+/* group name stays in view when the rota is scrolled sideways */
+table.rota tr.grph td{position:static}table.rota tr.grph .grpl{position:sticky;left:12px;display:inline-block;white-space:nowrap}

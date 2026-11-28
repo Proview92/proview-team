@@ -21,7 +21,7 @@ function rgOf(p){ let key='',name='',ord=0;
   else { const al=S.activities.filter(a=>!a.archived); let a=p.act&&al.find(x=>x.id===p.act&&(!x.assign||!x.assign.length||x.assign.includes(p.id))); if(!a)a=al.find(x=>x.assign&&x.assign.includes(p.id)); key=a?'r:'+a.id:''; name=a?a.name:'No role'; ord=a?al.indexOf(a):0 }
   return {key,name,ord:(key?(RG_KITCHEN.test(name)?2000:0):1000)+ord} }
 const rgSort=l=>{ const m=new Map(l.map(p=>[p.id,rgOf(p)])); return l.slice().sort((a,b)=>m.get(a.id).ord-m.get(b.id).ord||String(a.name).localeCompare(String(b.name))) };
-const rgHead=(p,prev,cols,list)=>{ const g=rgOf(p); if(prev&&rgOf(prev).key===g.key)return ''; if(new Set(list.map(x=>rgOf(x).key)).size<2)return ''; return `<tr class="grph"><td colspan="${cols}"><b>${esc(g.name)}</b> <span>${list.filter(x=>rgOf(x).key===g.key).length}</span></td></tr>` };
+const rgHead=(p,prev,cols,list)=>{ const g=rgOf(p); if(prev&&rgOf(prev).key===g.key)return ''; if(new Set(list.map(x=>rgOf(x).key)).size<2)return ''; return `<tr class="grph"><td colspan="${cols}"><div class="grpl"><b>${esc(g.name)}</b> <span>${list.filter(x=>rgOf(x).key===g.key).length}</span></div></td></tr>` };
 function rotaPeople(){ let l=team(); const g=U.t.rgp||'all'; if(g!=='all')l=l.filter(p=>p.g===g); return rgSort(l) }
 function deptCard(ws,shs){ const admin=isAdmin(me()); const vis=new Set(team().map(p=>p.id)); const rows=[]; const mk=(name,list)=>{ const hrs=sum(list,shMin); const cost=sum(list,x=>shMin(x)/60*((P(x.pid)||{}).rate||0)); return {name,n:new Set(list.map(x=>x.pid)).size,hrs,cost,sh:list.length} };
   S.groups.forEach(g=>{ const list=shs.filter(x=>x.pid&&vis.has(x.pid)&&(P(x.pid)||{}).g===g.id); rows.push(mk(g.name,list)) });
