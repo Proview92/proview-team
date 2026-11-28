@@ -81,9 +81,13 @@ function doClock(pid,kind,o,done){ o=o||{}; const p=P(pid); const ws=whoState(p)
     else if(kind==='bstart'){ if(ws.st!=='in')return fail('Start a break while clocked in.'); ws.e.bs=nm }
     else if(kind==='bend'){ const e=ws.e; if(e.bs==null)return fail('No break running.'); e.brk=(e.brk||0)+Math.max(0,nm-e.bs); e.bs=null }
     save(); done&&done(true) };
-  if(kind==='in'&&o.src!=='kiosk'&&(S.tt.loc.geo||S.tt.loc.req)){ getPos((pos,err)=>{ if(!pos){ if(S.tt.loc.req||S.tt.loc.geo)return fail(err+' Location is required to clock in.'); return fin(null) }
-      if(S.tt.loc.geo){ const ls=myLocs(p).filter(l=>l.lat!=null&&(o.loc?l.id===o.loc:true)); if(ls.length){ const best=ls.map(l=>({l,d:dist(pos.lat,pos.lng,l.lat,l.lng)})).sort((a,b)=>a.d-b.d)[0]; if(best.d>best.l.radius)return fail('You are '+Math.round(best.d)+' m from '+best.l.name+'. Move within '+best.l.radius+' m to clock in.') } }
-      fin(pos) }); return }
+  /* with geofencing on, a phone must be on site for clocking out and breaks too, not only for clocking in (28 Nov 2026) */
+  const _m=me(), byMgr=!U.login&&_m&&_m.id!==p.id&&isMgr(_m); /* a manager clocking someone else is not held to the fence */
+  const fenced=o.src!=='kiosk'&&o.src!=='manual'&&!byMgr&&(S.tt.loc.geo||(kind==='in'&&S.tt.loc.req));
+  if(fenced){ const what={in:'clock in',out:'clock out',bstart:'start a break',bend:'end a break'}[kind]||'do this';
+    getPos((pos,err)=>{ if(!pos)return fail(err+' Location is required to '+what+'.'+(S.tt.dev.kiosk?' Or use the tablet at work.':''));
+      if(S.tt.loc.geo){ const all=myLocs(p).filter(l=>l.lat!=null); const ls=kind==='in'&&o.loc&&all.some(l=>l.id===o.loc)?all.filter(l=>l.id===o.loc):all; if(ls.length){ const best=ls.map(l=>({l,d:dist(pos.lat,pos.lng,l.lat,l.lng)})).sort((a,b)=>a.d-b.d)[0]; if(best.d>Number(best.l.radius))return fail('You are '+Math.round(best.d)+' m from '+best.l.name+'. Move within '+best.l.radius+' m to '+what+'.') } }
+      fin(kind==='in'?pos:null) }); return }
   fin(null) }
 
 /* ----- tasks ----- */
