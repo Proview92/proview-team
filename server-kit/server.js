@@ -184,7 +184,7 @@ function checkOps(ops, u) {
     }
     if (o.unset) { dropped++; return; }
     const wf = WF[k];
-    if (wf && wf.some(f => feat(u, f))) {
+    if (wf && u.role !== "member" && wf.some(f => feat(u, f))) {
       // tasks and the deliveries log: managers add and change, only the owner or an admin deletes
       if (k === 'tasks' || k === 'deliv') {
         if ('set' in o) { dropped++; return; }

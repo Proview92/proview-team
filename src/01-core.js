@@ -142,7 +142,8 @@ function canPage(k){ const m=me(); if(!m)return false;
   if(['start'].includes(k))return isAdmin(m);
   if(k==='start')return isAdmin(m)&&!S.onb.dismissed;
   if(k==='s-company'||k==='s-tracking'||k==='s-schedules')return isAdmin(m)||(m.role==='manager'&&feat(m,'settings'));
-  if(['dash'].includes(k))return isTop(m)||feat(m,'timesheets');
+  if(['dash'].includes(k))return isTop(m);
+  if((k==='timesheets'||k==='live')&&!isTop(m))return false; /* manager pages: staff have My timesheet */
   if(k==='timeoff')return true;
   if(k==='mydocs')return !m.noTrack;
   if(k==='docs')return isTop(m)&&(isAdmin(m)||feat(m,'people'));
@@ -174,8 +175,9 @@ const TITLES={myqr:'My QR code',resolve:'To resolve',locations:'Locations',start
 function kioskMay(){ const m=me(); if(typeof SYNC==='undefined'||!SYNC.priv)return true; return !!m&&isMgr(m)&&feat(m,'timesheets') }
 function menuFor(m){
   if(isTop(m)){ const out=[]; let grp=null; NAV.forEach(n=>{ if(n.g){grp={g:n.g,c:n.c,items:[]};out.push(grp)} else if(n.k!=='resolve'&&canPage(n.k)){ if(!grp){grp={g:'',items:[]};out.push(grp)} grp.items.push(n)} }); out.forEach(g=>g.items=mergeHubs(g.items)); return out.filter(g=>g.items.length) }
-  const items=NAVS.slice(); const g=[{g:'',items}];
-  const extra=[]; if(feat(m,'rota'))extra.push({k:'rota',l:'Rota',i:'cal'}); if(feat(m,'timesheets'))extra.push({k:'timesheets',l:'Team timesheets',i:'users'}); if(feat(m,'timeoff')||true)extra.push({k:'timeoff',l:'Time off',i:'sun',b:()=>lvBadge()}); if(feat(m,'ai'))extra.push({k:'ai',l:'Proview AI',i:'spark'}); if(feat(m,'reports'))extra.push({k:'reports',l:'Reports',i:'chart'});
+  /* staff menu: Rota sits above their own timesheet; "Team timesheets" is a manager page and is not offered to staff (28 Nov 2026) */
+  const items=NAVS.map(n=>n.k==='mysheet'?{...n,l:'My timesheet'}:n); if(feat(m,'rota'))items.splice(items.findIndex(n=>n.k==='mysheet'),0,{k:'rota',l:'Rota',i:'cal'}); const g=[{g:'',items}];
+  const extra=[]; if(feat(m,'timeoff')||true)extra.push({k:'timeoff',l:'Time off',i:'sun',b:()=>lvBadge()}); if(feat(m,'ai'))extra.push({k:'ai',l:'Proview AI',i:'spark'}); if(feat(m,'reports'))extra.push({k:'reports',l:'Reports',i:'chart'});
   if(feat(m,'payslips')||S.payslips.some(d=>d.pid===m.id))extra.push({k:'mypay',l:'Payslips',i:'doc'});
   if(feat(m,'people'))extra.push({k:'s-people',l:'People',i:'users'});
   if(!m.noTrack)extra.unshift({k:'mydocs',l:'My documents',i:'doc'});

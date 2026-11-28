@@ -170,7 +170,9 @@ function checkOps(st: Any, ops: Op[], u: Any) {
     }
     if (o.unset) { dropped++; return; }
     const wf = WF[k];
-    if (wf && wf.some((f) => feat(u, f))) {
+    // 28 Nov 2026: a staff login ("member") never gets manager powers from a ticked feature. Ticking Rota or
+    // Timesheets for staff lets them see those pages; changing other people's shifts or hours stays with managers.
+    if (wf && u.role !== "member" && wf.some((f) => feat(u, f))) {
       // tasks and the deliveries log: managers add and change, only the owner or an admin deletes
       if (k === "tasks" || k === "deliv") {
         if ("set" in o) { dropped++; return; }
