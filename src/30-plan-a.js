@@ -22,7 +22,7 @@ function rgOf(p){ let key='',name='',ord=0;
   return {key,name,ord:(key?(RG_KITCHEN.test(name)?2000:0):1000)+ord} }
 const rgSort=l=>{ const m=new Map(l.map(p=>[p.id,rgOf(p)])); return l.slice().sort((a,b)=>m.get(a.id).ord-m.get(b.id).ord||String(a.name).localeCompare(String(b.name))) };
 const rgHead=(p,prev,cols,list)=>{ const g=rgOf(p); if(prev&&rgOf(prev).key===g.key)return ''; if(new Set(list.map(x=>rgOf(x).key)).size<2)return ''; return `<tr class="grph"><td colspan="${cols}"><div class="grpl"><b>${esc(g.name)}</b> <span>${list.filter(x=>rgOf(x).key===g.key).length}</span></div></td></tr>` };
-function rotaPeople(){ let l=team(); const g=U.t.rgp||'all'; if(g!=='all')l=l.filter(p=>p.g===g); return rgSort(l) }
+function rotaPeople(){ const ws=U.t.rw||wkStart(today()); const has=new Set(wkShifts(ws).map(s=>s.pid)); let l=team().filter(p=>onRota(p)||has.has(p.id)); /* someone taken off the rota still shows in a week where they already have a shift */ const g=U.t.rgp||'all'; if(g!=='all')l=l.filter(p=>p.g===g); return rgSort(l) }
 function deptCard(ws,shs){ const admin=isAdmin(me()); const vis=new Set(team().map(p=>p.id)); const rows=[]; const mk=(name,list)=>{ const hrs=sum(list,shMin); const cost=sum(list,x=>shMin(x)/60*((P(x.pid)||{}).rate||0)); return {name,n:new Set(list.map(x=>x.pid)).size,hrs,cost,sh:list.length} };
   S.groups.forEach(g=>{ const list=shs.filter(x=>x.pid&&vis.has(x.pid)&&(P(x.pid)||{}).g===g.id); rows.push(mk(g.name,list)) });
   const ng=shs.filter(x=>x.pid&&vis.has(x.pid)&&!G((P(x.pid)||{}).g)); if(ng.length)rows.push(mk('No department',ng));
@@ -103,7 +103,7 @@ A.rotaHtmlGo=()=>{ const ws=U.t.rw||wkStart(today()); const g=rotaGrid(ws);
 /* ----- auto-generate ----- */
 function usualFor(p,d){ const sc=SC(p.sched); if(!sc||p.flex||p.noTrack||!p.licensed||!sc.days)return null; const c=sc.days[dow(d)]; if(!c||!c.on||!c.from)return null; const f=mins(c.from),e=mins(c.to); return {f,e,brk:((e<=f?e+1440:e)-f>=360)?unpaidBrk(sc):0,act:c.act||''} }
 function askNote(r,d,folk){ const c=coverFor(d,r.act||'').filter(x=>!r.g||r.act||x.p.g===r.g); return 'Needs cover'+(c.length?'. Could ask: '+c.slice(0,5).map(x=>x.p.name+(x.vol?' (said they can)':'')).join(', '):'') }
-function autoRota(ws){ const R=S.rotaRules; const days=weekDays(ws); const folk=S.people.filter(p=>!p.archived&&!p.noTrack&&p.licensed); let made=0,filled=0,open=0;
+function autoRota(ws){ const R=S.rotaRules; const days=weekDays(ws); const folk=S.people.filter(p=>!p.archived&&!p.noTrack&&p.licensed&&onRota(p)); let made=0,filled=0,open=0;
   const wkOf=p=>S.shifts.filter(s=>s.pid===p.id&&s.date>=ws&&s.date<=addD(ws,6));
   const c4=(p,fn)=>S.shifts.filter(s=>s.pid===p.id&&s.date>=addD(ws,-21)&&s.date<=addD(ws,6)&&fn(s)).length;
   const ok=(p,d,f,t0,brk,loc)=>{ const t=t0<=f?t0+1440:t0; const net=Math.max(0,t-f-(brk||0)); const mine=S.shifts.filter(s=>s.pid===p.id);

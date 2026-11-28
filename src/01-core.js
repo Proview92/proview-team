@@ -124,6 +124,9 @@ function feat(p,k){ if(!p)return false; if(p.role==='owner'||p.role==='admin')re
 const isAdmin=p=>p&&(p.role==='owner'||p.role==='admin');
 const isMgr=p=>p&&(isAdmin(p)||p.role==='manager');
 const isTop=p=>p&&p.role!=='member'; // sees admin-style menu
+/* On the rota or not (28 Nov 2026). By default staff are on it and the owner, admins and managers are not; each
+   profile has a switch to change that. A login that does not track time (a shared kiosk login) is never on it. */
+const onRota=p=>!!p&&!p.archived&&!p.noTrack&&(p.rota===true||p.rota===false?p.rota:p.role==='member');
 function managedBy(p){ if(!p)return []; const gs=S.groups.filter(g=>g.mgr===p.id).map(g=>g.id); return S.people.filter(x=>!x.archived&&(gs.includes(x.g)||x.id===p.id)) }
 function myLocs(p){ return (!p.locs||p.locs==='all')?S.locations.filter(l=>!l.archived):S.locations.filter(l=>!l.archived&&p.locs.includes(l.id)) }
 function team(opts){ // people the viewer may see
