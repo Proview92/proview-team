@@ -103,7 +103,7 @@ A.delCal=d=>ask('Delete this calendar?','Delete',()=>{ S.calendars=S.calendars.f
 /* ----- schematic map (no street tiles in this version) ----- */
 function schemMap(items,locs){ // items: [{x:lat,y:lng,label,color}], locs: with radius
   const pts=locs.filter(l=>l.lat!=null&&l.lng!=null).map(l=>({...l,t:'l'})).concat(items.filter(i=>i.lat!=null).map(i=>({...i,t:'p'})));
-  if(!pts.length)return `<div class="map"><div class="empty"><b>No coordinates yet</b>Add a latitude and longitude to a location (or use "Use my current location") to see it here.</div></div>`;
+  if(!pts.length)return `<div class="map"><div class="empty"><b>No coordinates yet</b>Open a location, type its address and tap Find this address to see it here.</div></div>`;
   const W=800,H=340, mlat=(Math.min(...pts.map(p=>p.lat))+Math.max(...pts.map(p=>p.lat)))/2, mlng=(Math.min(...pts.map(p=>p.lng))+Math.max(...pts.map(p=>p.lng)))/2, k=Math.cos(mlat*Math.PI/180);
   const X=p=>(p.lng-mlng)*111320*k, Y=p=>-(p.lat-mlat)*111320; const xs=pts.map(X), ys=pts.map(Y);
   const rmax=Math.max(0,...locs.map(l=>l.radius||0)); const spanX=Math.max(...xs)-Math.min(...xs)+2*Math.max(rmax,150), spanY=Math.max(...ys)-Math.min(...ys)+2*Math.max(rmax,150);
@@ -120,11 +120,29 @@ V['s-locations']=()=>{ const q=(U.q.loc||'').toLowerCase(); const v=cur('locview
   ${arch('Archived locations',ar.length,`<div class="tw"><table class="t"><tbody>${ar.map(l=>`<tr><td>${esc(l.name)}</td><td class="r"><button class="btn sm" data-a="restoreLoc" data-id="${l.id}">Restore</button></td></tr>`).join('')}</tbody></table></div>`)}` };
 I.lq=el=>{ U.q.loc=el.value; const p=el.selectionStart; render(); const n=$('#lq'); if(n){n.focus();n.setSelectionRange(p,p)} };
 function locPanel(id){ const l=id?L(id):null;
-  openPanel({title:l?'Edit location':'Add location',body:`${lab('Name',inp('name',l?l.name:'','required'))}${lab('Address',inp('addr',l?l.addr:''))}<div class="f2">${lab('Latitude',inp('lat',l&&l.lat!=null?l.lat:'','type="number" step="0.0001"'))}${lab('Longitude',inp('lng',l&&l.lng!=null?l.lng:'','type="number" step="0.0001"'))}</div><button class="btn sm" data-a="useHere" type="button">${ic('pin')}Use my current location</button>${note('Coordinates are only needed for clock-in radius checks and the map.')}${lab('Clock-in radius (20 m to 100 m)',sel('radius',[20,30,40,50,60,70,80,90,100].map(r=>[r,r+' m']),l?clampRad(l.radius):50))}`,
+  openPanel({title:l?'Edit location':'Add location',body:`${lab('Name',inp('name',l?l.name:'','required'))}${lab('Address',inp('addr',l?l.addr:'','placeholder="Street and postcode" autocomplete="off" data-i="locAddr"'))}<div class="locfind"><button class="btn pri" data-a="locFind" type="button">${ic('pin')}Find this address</button><button class="btn" data-a="useHere" type="button">Use where I am now</button></div><div id="locres" class="locres" aria-live="polite">${l&&l.lat!=null?locOk(l.lat,l.lng,'Position saved'):'<span class="mut">Type the address, then tap Find this address. The position is only needed for geofencing and the map.</span>'}</div><details class="locadv"><summary>Type the position by hand</summary><div class="f2">${lab('Latitude',inp('lat',l&&l.lat!=null?l.lat:'','type="number" step="0.00001"'))}${lab('Longitude',inp('lng',l&&l.lng!=null?l.lng:'','type="number" step="0.00001"'))}</div></details>${lab('Clock-in radius (20 m to 100 m)',sel('radius',[20,30,40,50,60,70,80,90,100].map(r=>[r,r+' m']),l?clampRad(l.radius):50))}`,
     left:l?`<button class="btn danger" data-a="archLoc" data-id="${l.id}">Archive</button>`:'',
     save:v=>{ if(!v.name.trim()){toast('Enter a name');return false} const rec={name:v.name.trim(),addr:v.addr.trim(),lat:v.lat===null?null:Number(v.lat),lng:v.lng===null?null:Number(v.lng),radius:clampRad(v.radius)}; if(l)Object.assign(l,rec); else S.locations.push({id:uid(),archived:false,...rec}); S.onb.done.locs=true; commit() }}) }
 A.addLoc=()=>locPanel(); A.editLoc=d=>locPanel(d.id);
-A.useHere=()=>getPos((p,err)=>{ if(!p){toast(err||'Location unavailable');return} $('[name=lat]').value=p.lat.toFixed(5); $('[name=lng]').value=p.lng.toFixed(5); toast('Location filled in') });
+/* ----- address to position (28 Nov 2026): the operator types an address, the app finds where it is ----- */
+const locOk=(lat,lng,txt)=>`<div class="locok">${ic('check')}<span><b>${esc(txt)}</b><a href="https://www.openstreetmap.org/?mlat=${Number(lat)}&mlon=${Number(lng)}#map=18/${Number(lat)}/${Number(lng)}" target="_blank" rel="noopener">Check it on a map</a></span></div>`;
+const locSet=(lat,lng,txt)=>{ const a=$('#pnl-body [name=lat]'), b=$('#pnl-body [name=lng]'), r=$('#locres'); if(!a||!b)return; a.value=Number(lat).toFixed(5); b.value=Number(lng).toFixed(5); if(r){ delete r.dataset.ch; r.innerHTML=locOk(lat,lng,txt) } };
+async function geoGet(url){ const c=new AbortController(); const t=setTimeout(()=>c.abort(),8000); try{ const r=await fetch(url,{signal:c.signal,headers:{accept:'application/json'}}); if(!r.ok)return null; return await r.json() }catch(e){ return null } finally{ clearTimeout(t) } }
+const UKPC=/\b([A-Z]{1,2}\d[A-Z\d]?)\s*(\d[A-Z]{2})\b/i;
+async function geoFind(q){ const out=[]; let net=false;
+  const j=await geoGet('https://nominatim.openstreetmap.org/search?format=jsonv2&limit=4&q='+encodeURIComponent(q)); if(j===null)net=true;
+  (Array.isArray(j)?j:[]).forEach(x=>{ const la=Number(x.lat), lo=Number(x.lon); if(isFinite(la)&&isFinite(lo)&&x.lat!==''&&x.lon!=='')out.push({lat:la,lng:lo,label:String(x.display_name||q)}) });
+  const m=UKPC.exec(q); if(!out.length&&m){ const k=await geoGet('https://api.postcodes.io/postcodes/'+encodeURIComponent((m[1]+m[2]).toUpperCase())); if(k===null)net=true; else net=false; const r=k&&k.result; if(r&&isFinite(Number(r.latitude))&&isFinite(Number(r.longitude)))out.push({lat:Number(r.latitude),lng:Number(r.longitude),label:'Postcode '+r.postcode+(r.admin_district?', '+r.admin_district:'')+' (middle of the postcode)'}) }
+  return {out,net} }
+let locHits=[];
+I.locAddr=()=>{ const r=$('#locres'), a=$('#pnl-body [name=lat]'); if(r&&a&&a.value!==''&&!r.dataset.ch){ r.dataset.ch='1'; r.innerHTML='<span class="locbad">Address changed. Tap Find this address again so the position matches.</span>' } };
+A.locFind=async()=>{ const f=$('#pnl-body [name=addr]'), r=$('#locres'); if(!f||!r)return; const q=f.value.trim(); if(q.length<4){ r.innerHTML='<span class="locbad">Type the address first, with the postcode if you have it.</span>'; f.focus(); return }
+  r.innerHTML='<span class="mut">Looking for the address…</span>'; const {out,net}=await geoFind(q); if(!$('#locres'))return; locHits=out;
+  if(!out.length){ r.innerHTML=`<span class="locbad">${net?'Could not reach the address lookup. Check the internet connection and try again.':'That address was not found. Try the street and the postcode, or just the postcode.'}</span>`; return }
+  if(out.length===1){ locSet(out[0].lat,out[0].lng,'Found: '+out[0].label); return }
+  r.innerHTML=`<b>Which one is it?</b><div class="lochits">${out.map((h,i)=>`<button type="button" class="btn" data-a="locPick" data-i="${i}">${esc(h.label)}</button>`).join('')}</div>` };
+A.locPick=d=>{ const h=locHits[Number(d.i)]; if(h)locSet(h.lat,h.lng,'Found: '+h.label) };
+A.useHere=()=>getPos((p,err)=>{ if(!p){toast(err||'Location unavailable');return} locSet(p.lat,p.lng,'Set to where this device is now') });
 A.archLoc=d=>{ if(S.locations.filter(l=>!l.archived).length<2){toast('Keep at least one location');return} L(d.id).archived=true; closePanel(); commit() }; A.restoreLoc=d=>{ L(d.id).archived=false; commit() };
 
 /* ----- Projects ----- */

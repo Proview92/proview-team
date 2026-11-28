@@ -912,3 +912,10 @@ table.kx-rt{width:100%;border-collapse:collapse;table-layout:fixed;min-width:640
 
 .clk-off{display:flex;align-items:center;gap:12px;border:1px solid var(--line);border-radius:10px;padding:12px 14px;max-width:460px}
 .clk-off svg{width:28px;height:28px;flex:0 0 28px}.clk-off span{display:grid;gap:2px}.clk-off b{font-size:17px}.clk-off small{color:var(--mut);font-size:14px}
+
+/* location form: find the address */
+.locfind{display:flex;gap:8px;flex-wrap:wrap;margin:2px 0 10px}.locfind .btn{min-height:46px}
+.locres{margin-bottom:12px;font-size:15px}.locbad{color:var(--bad);font-weight:600}
+.locok{display:flex;gap:10px;align-items:flex-start;border:1px solid var(--ok,#12874a);border-radius:10px;padding:10px 12px}.locok svg{flex:0 0 22px;width:22px;height:22px;color:var(--ok,#12874a)}.locok span{display:grid;gap:4px;min-width:0}.locok b{font-size:15px;overflow-wrap:anywhere}.locok a{color:var(--pri);font-weight:600}
+.lochits{display:grid;gap:6px;margin-top:8px}.lochits .btn{justify-content:flex-start;text-align:left;white-space:normal;min-height:48px;height:auto;padding:8px 12px;line-height:1.3}
+.locadv{margin-bottom:12px}.locadv summary{cursor:pointer;color:var(--mut);font-size:14px;min-height:36px;display:flex;align-items:center}
