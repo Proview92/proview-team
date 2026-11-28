@@ -10,6 +10,12 @@ out=open(d+'00-head.html').read()+open(d+'style.css').read()+shell+open(d+'01-bo
 for f in sorted(glob.glob(d+'[0-9][0-9]-*.js')):
     out+='\n/* ---- '+os.path.basename(f)+' ---- */\n'+open(f).read()
 out+='\n</script>\n</body>\n</html>\n'
+import json
+cj=os.path.join(here,'cloud.json')
+if os.path.exists(cj):
+    c=json.load(open(cj)); assert c.get('url') and c.get('key')
+    assert '/*__CLOUD__*/null' in out
+    out=out.replace('/*__CLOUD__*/null',json.dumps(c).replace('</','<\\/'))
 import hashlib
 ver=hashlib.sha1(out.encode()).hexdigest()[:12]
 out=out.replace("const BUILD='__BUILD__'","const BUILD='"+ver+"'")

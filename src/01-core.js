@@ -227,6 +227,7 @@ function tabbarHtml(){ const m=me();
 function isDark(){ const t=document.documentElement.getAttribute('data-theme'); return t==='dark'||(!t&&matchMedia('(prefers-color-scheme:dark)').matches) }
 function render(){
   const app=$('#app'); if(!app)return;
+  if(typeof gateUp==='function'&&gateUp())return; /* a sign-in screen is up: draw nothing behind it and never wipe it */
   if(U.login){ renderLogin(); return }
   const lg=$('#login-root'); if(lg)lg.innerHTML='';
   const FREE=['inbox','notifs','mypay','home','clock','mytasks','mysheet'];
@@ -341,5 +342,5 @@ window.addEventListener('resize',()=>{ if(U.mo&&window.innerWidth>860){U.mo=fals
 function tick(){ const d=new Date(); $$('[data-live="clock"]').forEach(e=>{e.textContent=pad(d.getHours())+':'+pad(d.getMinutes())+(e.dataset.sec?':'+pad(d.getSeconds()):'')});
   $$('[data-live="date"]').forEach(e=>{e.textContent=fdl(today())});
   $$('[data-live="since"]').forEach(e=>{ const s=Number(e.dataset.since); const m=Math.max(0,Math.floor((Date.now()-s)/1000)); e.textContent=pad(Math.floor(m/3600))+':'+pad(Math.floor(m/60)%60)+':'+pad(m%60) });
-  if(d.getSeconds()===0){ closeStale(); if(['dash','home','clock','live','timesheets'].includes(U.page)&&!PN&&!$('#mdl-root .mdl')&&!U.kiosk){ const a=document.activeElement; if(!a||!/INPUT|SELECT|TEXTAREA/.test(a.tagName))render() } if(U.kiosk&&!$('#kpin'))renderKiosk() } }
+  if(d.getSeconds()===0&&!(typeof gateUp==='function'&&gateUp())){ closeStale(); if(['dash','home','clock','live','timesheets'].includes(U.page)&&!PN&&!$('#mdl-root .mdl')&&!U.kiosk){ const a=document.activeElement; if(!a||!/INPUT|SELECT|TEXTAREA/.test(a.tagName))render() } if(U.kiosk&&!$('#kpin'))renderKiosk() } }
 setInterval(tick,1000);

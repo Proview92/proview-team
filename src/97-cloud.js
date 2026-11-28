@@ -5,7 +5,11 @@
    3. the data of the chosen business is shared through the team-api function (98-sync.js), which gives each
       person only what they may see.
    Without cloud.json the app works as before: on this device only, or with server-kit/server.js. */
-const CL={cfg:null,sb:null,who:null,site:null,scr:'',err:'',note:'',email:'',busy:false,go:null,locked:null,kicked:false};
+const CL={cfg:null,sb:null,who:null,site:null,scr:'',err:'',note:'',email:'',busy:false,go:null,locked:null,kicked:false,booting:true,ready:false};
+/* 28 Nov 2026: while a sign-in screen was up, the once-a-minute refresh redrew the app and wiped that screen,
+   showing the practice data (or the last person's saved copy) as its admin. Nothing of the app may be drawn
+   until the sign-in has finished and the business's data has loaded. */
+const gateUp=()=>CL.booting||(!!CL.cfg&&!CL.ready);
 const CL_SDK='https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.js';
 const CL_PORTAL='https://license.proviewcrm.co.uk', CL_PHONE='020 8935 5495';
 const TKEY=()=>CL.site?'pt-token-'+CL.site.id:'proview-token';
@@ -14,8 +18,15 @@ const clGet=k=>{ try{ return localStorage.getItem(k)||'' }catch(e){ return '' } 
 const clSet=(k,v)=>{ try{ if(v)localStorage.setItem(k,v); else localStorage.removeItem(k) }catch(e){} };
 const clSS=(k,v)=>{ try{ if(v===undefined)return sessionStorage.getItem(k)||''; if(v)sessionStorage.setItem(k,v); else sessionStorage.removeItem(k) }catch(e){ return '' } };
 function clLoad(src){ return new Promise((ok,no)=>{ const s=document.createElement('script'); s.src=src; s.onload=ok; s.onerror=no; document.head.appendChild(s) }) }
-async function clCfg(){ if(!/^https?:$/.test(location.protocol))return null;
-  try{ const r=await fetch('cloud.json',{cache:'no-store'}); if(!r.ok)return null; const j=await r.json(); return j&&j.url&&j.key?j:null }catch(e){ return null } }
+/* The hosted app carries its cloud settings inside the page as well (build.py copies cloud.json in).
+   28 Nov 2026: when the small cloud.json file failed to load on a phone, the app fell back to its built-in
+   practice data and opened as the practice admin "Director". On the real site that must never happen:
+   without the file, the built-in copy is used, so the app always asks for a real sign-in. */
+const CL_EMBED=/*__CLOUD__*/null;
+const clLocalHost=()=>/^(localhost|127\.0\.0\.1|\[::1\])$/.test(location.hostname);
+async function clCfg(){ if(!/^https?:$/.test(location.protocol))return null; const fb=CL_EMBED&&CL_EMBED.url&&CL_EMBED.key&&!clLocalHost()?CL_EMBED:null;
+  for(let i=0;i<(fb?1:2);i++){ try{ const r=await fetch('cloud.json',{cache:'no-store'}); if(r.ok){ const j=await r.json(); if(j&&j.url&&j.key)return j } if(r.status===404)break }catch(e){} }
+  return fb }
 function clName(){ const u=CL.user||{}; const m=u.user_metadata||{}; if(m.full_name)return String(m.full_name).slice(0,80); const a=String(u.email||'Owner').split('@')[0].replace(/[._-]+/g,' ').trim(); return a?a[0].toUpperCase()+a.slice(1):'Owner' }
 function clErr(e){ const m=String((e&&e.message)||e||''); if(/Invalid login/i.test(m))return 'Wrong email or password.'; if(/not confirmed/i.test(m))return 'Please confirm your email first: open the link we emailed you.'; if(/already registered/i.test(m))return 'This email already has an account. Sign in instead.'; if(/at least 6|password should/i.test(m))return 'The password needs at least 6 characters.'; if(/rate limit|too many/i.test(m))return 'Too many tries. Please wait a few minutes.'; if(/fetch|network/i.test(m))return 'Cannot reach the server. Check the internet.'; return m||'Something went wrong. Try again.' }
 function clLic(s){ if(s.suspended)return 'This business is paused.'; if(!s.license_type)return 'This business has no licence yet.'; return (s.license_type==='trial'?'The free trial has ended.':'The licence has ended.') }

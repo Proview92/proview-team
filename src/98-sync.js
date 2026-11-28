@@ -39,7 +39,7 @@ async function syncFetch(path,opt,ms){ const ctl=new AbortController(); const t=
 function syncAdopt(state,rev){ const ui=S.ui||{}; S=state; S.ui=ui; SYNC.rev=rev; migrate(); SYNC.snap=syncSnap(S); try{ localStorage.setItem(CUR,JSON.stringify(S)) }catch(e){} }
 function syncTimers(){ if(SYNC.tm)return; SYNC.tm=1; setInterval(syncPoll,CL.site?60000:3000); if(CL.site){ try{ CL.sb.channel('pt-'+CL.site.id).on('postgres_changes',{event:'*',schema:'public',table:'pt_site_ping',filter:'id=eq.'+CL.site.id},ev=>{ const rv=Number(ev&&ev.new&&ev.new.rev)||0; if(!rv||rv>SYNC.rev)syncPoll() }).subscribe() }catch(e){} } setInterval(syncChip,1500); document.addEventListener('visibilitychange',()=>{ if(!document.hidden)syncPoll() }); window.addEventListener('online',syncPoll) }
 async function syncStart(){ const j=await syncFetch('api/state'); const id=lsGet(MKEY()); syncAdopt(j.state,j.rev); if(id&&P(id)&&!(S.ui.real&&S.ui.real!==S.ui.me))S.ui.me=id; SYNC.on=true; syncTimers() }
-async function syncInit(){ const cfg=await clCfg(); if(cfg){ await cloudInit(cfg); return }
+async function syncInit(){ const cfg=await clCfg(); if(cfg){ CL.cfg=cfg; CL.booting=false; await cloudInit(cfg); CL.ready=true; return } CL.booting=false;
   try{ if(!/^https?:$/.test(location.protocol))return; const p=await syncFetch('api/ping',{},4000); if(!p||!p.proview)return;
     SYNC.priv=!!p.priv;
     if(SYNC.priv){

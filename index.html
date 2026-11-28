@@ -1240,6 +1240,7 @@ function tabbarHtml(){ const m=me();
 function isDark(){ const t=document.documentElement.getAttribute('data-theme'); return t==='dark'||(!t&&matchMedia('(prefers-color-scheme:dark)').matches) }
 function render(){
   const app=$('#app'); if(!app)return;
+  if(typeof gateUp==='function'&&gateUp())return; /* a sign-in screen is up: draw nothing behind it and never wipe it */
   if(U.login){ renderLogin(); return }
   const lg=$('#login-root'); if(lg)lg.innerHTML='';
   const FREE=['inbox','notifs','mypay','home','clock','mytasks','mysheet'];
@@ -1354,7 +1355,7 @@ window.addEventListener('resize',()=>{ if(U.mo&&window.innerWidth>860){U.mo=fals
 function tick(){ const d=new Date(); $$('[data-live="clock"]').forEach(e=>{e.textContent=pad(d.getHours())+':'+pad(d.getMinutes())+(e.dataset.sec?':'+pad(d.getSeconds()):'')});
   $$('[data-live="date"]').forEach(e=>{e.textContent=fdl(today())});
   $$('[data-live="since"]').forEach(e=>{ const s=Number(e.dataset.since); const m=Math.max(0,Math.floor((Date.now()-s)/1000)); e.textContent=pad(Math.floor(m/3600))+':'+pad(Math.floor(m/60)%60)+':'+pad(m%60) });
-  if(d.getSeconds()===0){ closeStale(); if(['dash','home','clock','live','timesheets'].includes(U.page)&&!PN&&!$('#mdl-root .mdl')&&!U.kiosk){ const a=document.activeElement; if(!a||!/INPUT|SELECT|TEXTAREA/.test(a.tagName))render() } if(U.kiosk&&!$('#kpin'))renderKiosk() } }
+  if(d.getSeconds()===0&&!(typeof gateUp==='function'&&gateUp())){ closeStale(); if(['dash','home','clock','live','timesheets'].includes(U.page)&&!PN&&!$('#mdl-root .mdl')&&!U.kiosk){ const a=document.activeElement; if(!a||!/INPUT|SELECT|TEXTAREA/.test(a.tagName))render() } if(U.kiosk&&!$('#kpin'))renderKiosk() } }
 setInterval(tick,1000);
 
 /* ---- 02-seed.js ---- */
@@ -3953,7 +3954,7 @@ function qrEnsureCodes(){ const m=me(); if(!m||!isAdmin(m))return; let ch=false;
    A tablet left open all day never reloads the page, so it kept running an old copy of the app
    (the kiosk refused fresh QR codes because it still used the first version's timing).
    The app now checks a small version file and reloads itself when nobody is in the middle of something. */
-const BUILD='c0b49e767c6f';
+const BUILD='56b374954762';
 let updNew=false, updAt=0;
 function updBusy(){ const a=document.activeElement; if(a&&/INPUT|SELECT|TEXTAREA/.test(a.tagName))return true; if(PN||$('#mdl-root .mdl'))return true; if(U.kiosk&&U.kq)return true; if(typeof SYNC!=='undefined'&&(SYNC.busy||SYNC.dirty))return true; return false }
 function updGo(){ try{ sessionStorage.setItem('pv-upd',String(Date.now())) }catch(e){} location.reload() }
@@ -4024,7 +4025,11 @@ A.acct=(d,el,e)=>{ if(e)e.stopPropagation(); const m=me(), c=hdrCL(), items=[];
    3. the data of the chosen business is shared through the team-api function (98-sync.js), which gives each
       person only what they may see.
    Without cloud.json the app works as before: on this device only, or with server-kit/server.js. */
-const CL={cfg:null,sb:null,who:null,site:null,scr:'',err:'',note:'',email:'',busy:false,go:null,locked:null,kicked:false};
+const CL={cfg:null,sb:null,who:null,site:null,scr:'',err:'',note:'',email:'',busy:false,go:null,locked:null,kicked:false,booting:true,ready:false};
+/* 28 Nov 2026: while a sign-in screen was up, the once-a-minute refresh redrew the app and wiped that screen,
+   showing the practice data (or the last person's saved copy) as its admin. Nothing of the app may be drawn
+   until the sign-in has finished and the business's data has loaded. */
+const gateUp=()=>CL.booting||(!!CL.cfg&&!CL.ready);
 const CL_SDK='https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.js';
 const CL_PORTAL='https://license.proviewcrm.co.uk', CL_PHONE='020 8935 5495';
 const TKEY=()=>CL.site?'pt-token-'+CL.site.id:'proview-token';
@@ -4033,8 +4038,15 @@ const clGet=k=>{ try{ return localStorage.getItem(k)||'' }catch(e){ return '' } 
 const clSet=(k,v)=>{ try{ if(v)localStorage.setItem(k,v); else localStorage.removeItem(k) }catch(e){} };
 const clSS=(k,v)=>{ try{ if(v===undefined)return sessionStorage.getItem(k)||''; if(v)sessionStorage.setItem(k,v); else sessionStorage.removeItem(k) }catch(e){ return '' } };
 function clLoad(src){ return new Promise((ok,no)=>{ const s=document.createElement('script'); s.src=src; s.onload=ok; s.onerror=no; document.head.appendChild(s) }) }
-async function clCfg(){ if(!/^https?:$/.test(location.protocol))return null;
-  try{ const r=await fetch('cloud.json',{cache:'no-store'}); if(!r.ok)return null; const j=await r.json(); return j&&j.url&&j.key?j:null }catch(e){ return null } }
+/* The hosted app carries its cloud settings inside the page as well (build.py copies cloud.json in).
+   28 Nov 2026: when the small cloud.json file failed to load on a phone, the app fell back to its built-in
+   practice data and opened as the practice admin "Director". On the real site that must never happen:
+   without the file, the built-in copy is used, so the app always asks for a real sign-in. */
+const CL_EMBED={"url": "https://guiwijyxzyffnmiiwpcf.supabase.co", "key": "sb_publishable_j6XpQ7z1VK6SsKDqzgbfuw_MNdGNQJz", "sso": true};
+const clLocalHost=()=>/^(localhost|127\.0\.0\.1|\[::1\])$/.test(location.hostname);
+async function clCfg(){ if(!/^https?:$/.test(location.protocol))return null; const fb=CL_EMBED&&CL_EMBED.url&&CL_EMBED.key&&!clLocalHost()?CL_EMBED:null;
+  for(let i=0;i<(fb?1:2);i++){ try{ const r=await fetch('cloud.json',{cache:'no-store'}); if(r.ok){ const j=await r.json(); if(j&&j.url&&j.key)return j } if(r.status===404)break }catch(e){} }
+  return fb }
 function clName(){ const u=CL.user||{}; const m=u.user_metadata||{}; if(m.full_name)return String(m.full_name).slice(0,80); const a=String(u.email||'Owner').split('@')[0].replace(/[._-]+/g,' ').trim(); return a?a[0].toUpperCase()+a.slice(1):'Owner' }
 function clErr(e){ const m=String((e&&e.message)||e||''); if(/Invalid login/i.test(m))return 'Wrong email or password.'; if(/not confirmed/i.test(m))return 'Please confirm your email first: open the link we emailed you.'; if(/already registered/i.test(m))return 'This email already has an account. Sign in instead.'; if(/at least 6|password should/i.test(m))return 'The password needs at least 6 characters.'; if(/rate limit|too many/i.test(m))return 'Too many tries. Please wait a few minutes.'; if(/fetch|network/i.test(m))return 'Cannot reach the server. Check the internet.'; return m||'Something went wrong. Try again.' }
 function clLic(s){ if(s.suspended)return 'This business is paused.'; if(!s.license_type)return 'This business has no licence yet.'; return (s.license_type==='trial'?'The free trial has ended.':'The licence has ended.') }
@@ -4168,7 +4180,7 @@ async function syncFetch(path,opt,ms){ const ctl=new AbortController(); const t=
 function syncAdopt(state,rev){ const ui=S.ui||{}; S=state; S.ui=ui; SYNC.rev=rev; migrate(); SYNC.snap=syncSnap(S); try{ localStorage.setItem(CUR,JSON.stringify(S)) }catch(e){} }
 function syncTimers(){ if(SYNC.tm)return; SYNC.tm=1; setInterval(syncPoll,CL.site?60000:3000); if(CL.site){ try{ CL.sb.channel('pt-'+CL.site.id).on('postgres_changes',{event:'*',schema:'public',table:'pt_site_ping',filter:'id=eq.'+CL.site.id},ev=>{ const rv=Number(ev&&ev.new&&ev.new.rev)||0; if(!rv||rv>SYNC.rev)syncPoll() }).subscribe() }catch(e){} } setInterval(syncChip,1500); document.addEventListener('visibilitychange',()=>{ if(!document.hidden)syncPoll() }); window.addEventListener('online',syncPoll) }
 async function syncStart(){ const j=await syncFetch('api/state'); const id=lsGet(MKEY()); syncAdopt(j.state,j.rev); if(id&&P(id)&&!(S.ui.real&&S.ui.real!==S.ui.me))S.ui.me=id; SYNC.on=true; syncTimers() }
-async function syncInit(){ const cfg=await clCfg(); if(cfg){ await cloudInit(cfg); return }
+async function syncInit(){ const cfg=await clCfg(); if(cfg){ CL.cfg=cfg; CL.booting=false; await cloudInit(cfg); CL.ready=true; return } CL.booting=false;
   try{ if(!/^https?:$/.test(location.protocol))return; const p=await syncFetch('api/ping',{},4000); if(!p||!p.proview)return;
     SYNC.priv=!!p.priv;
     if(SYNC.priv){
