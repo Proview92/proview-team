@@ -942,3 +942,10 @@ table.rota tr.grph td{position:static}table.rota tr.grph .grpl{position:sticky;l
 .cvb .ck{min-height:44px;padding:8px 14px;font-size:15px}
 .cvmore{margin-top:6px}.cvmore summary{cursor:pointer;color:var(--mut);min-height:40px;display:flex;align-items:center;font-size:15px}
 .cvrow{gap:8px}.cvrow .btn{min-height:40px}
+
+/* cover table: the name column stays put when the days are scrolled sideways */
+table.t.cov .stk{position:sticky;left:0;z-index:1;background:var(--card);box-shadow:1px 0 0 var(--line);min-width:150px;max-width:190px}
+table.t.cov thead .stk{background:var(--card);z-index:2}
+table.t.cov td.stk small{white-space:nowrap}
+@media(max-width:600px){table.t.cov .stk{min-width:128px;max-width:150px}table.t.cov td.stk b{font-size:14px}table.t.cov td.stk small{font-size:12px}}
+.card.tw.covc>.hd{position:sticky;left:0}
