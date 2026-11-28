@@ -11,6 +11,8 @@ const previewBar=()=>S.ui.real&&S.ui.real!==S.ui.me?`<div class="alert info" sty
 
 /* ----- clock card ----- */
 function clockBtns(p,big){ const w=whoState(p); const cls=big?'btn lg':'btn'; const id=`data-pid="${p.id}"`;
+  /* phone and computer clock-in switched off: say where to clock in, instead of a button that refuses */
+  if(S.tt&&S.tt.dev&&!S.tt.dev.web){ if(!big||p.id!==(me()||{}).id)return ''; return `<div class="clk-off">${ic('qr')}<span><b>${w.st==='out'?'Clock in':'Clock out'} at the tablet at work</b><small>${S.tt.dev.kiosk?'Tap your name on the tablet, or hold your QR code up to its camera.':'Ask a manager.'}</small></span></div>` }
   if(w.st==='out')return `<button class="${cls} pri" data-a="clk" data-k="in" ${id}>${ic('play')}Clock in</button>`;
   if(w.st==='break')return `<button class="${cls} pri" data-a="clk" data-k="bend" ${id}>${ic('coffee')}End break</button><button class="${cls}" data-a="clk" data-k="out" ${id}>${ic('stop')}Clock out</button>`;
   return `<button class="${cls}" data-a="clk" data-k="bstart" ${id}>${ic('coffee')}Start break</button><button class="${cls} bad" data-a="clk" data-k="out" ${id}>${ic('stop')}Clock out</button>` }
