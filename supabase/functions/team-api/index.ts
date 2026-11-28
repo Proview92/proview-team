@@ -114,7 +114,7 @@ function viewOps(ops: Op[], u: Any, st: Any) {
 }
 
 const WF: Record<string, string[]> = {
-  entries: ["timesheets", "approvals"], shifts: ["rota"], cover: ["rota"], rotaRules: ["rota"], schedules: ["rota", "settings"],
+  entries: ["timesheets", "approvals"], shifts: ["rota"], cover: ["settings"], rotaRules: ["settings"], schedules: ["settings"],
   tasks: ["tasks"], tkLib: ["tasks"], tkPhotos: ["tasks"], deliv: ["tasks"], delivSup: ["tasks", "settings"], leave: ["timeoff"], policies: ["timeoff", "settings"], calendars: ["settings", "timeoff"],
   avail: ["rota", "timeoff"], exports: ["reports"], payslips: ["payslips"], payMap: ["payslips"], docSet: ["people", "settings"],
   org: ["settings"], perms: ["settings"], tt: ["settings"], locations: ["settings"], groups: ["people", "settings"],
