@@ -920,8 +920,7 @@ table.kx-rt{width:100%;border-collapse:collapse;table-layout:fixed;min-width:640
 #updbar b{background:var(--pri);color:var(--onpri);border-radius:99px;padding:5px 12px;font-size:14px}
 @media(min-width:861px){#updbar{bottom:20px}}
 
-.clk-off{display:flex;align-items:center;gap:12px;border:1px solid var(--line);border-radius:10px;padding:12px 14px;max-width:460px}
-.clk-off svg{width:28px;height:28px;flex:0 0 28px}.clk-off span{display:grid;gap:2px}.clk-off b{font-size:17px}.clk-off small{color:var(--mut);font-size:14px}
+.clk-off{display:grid;gap:8px;max-width:460px}.clk-off .btn{width:100%;justify-content:center}.clk-off small{color:var(--mut);font-size:14px;line-height:1.35}
 
 /* location form: find the address */
 .locfind{display:flex;gap:8px;flex-wrap:wrap;margin:2px 0 10px}.locfind .btn{min-height:46px}
@@ -1943,7 +1942,7 @@ const previewBar=()=>S.ui.real&&S.ui.real!==S.ui.me?`<div class="alert info" sty
 /* ----- clock card ----- */
 function clockBtns(p,big){ const w=whoState(p); const cls=big?'btn lg':'btn'; const id=`data-pid="${p.id}"`;
   /* phone and computer clock-in switched off: say where to clock in, instead of a button that refuses */
-  if(S.tt&&S.tt.dev&&!S.tt.dev.web){ if(!big||p.id!==(me()||{}).id)return ''; return `<div class="clk-off">${ic('qr')}<span><b>${w.st==='out'?'Clock in':'Clock out'} at the tablet at work</b><small>${S.tt.dev.kiosk?'Tap your name on the tablet, or hold your QR code up to its camera.':'Ask a manager.'}</small></span></div>` }
+  if(S.tt&&S.tt.dev&&!S.tt.dev.web){ if(!big||p.id!==(me()||{}).id)return ''; if(!S.tt.dev.kiosk||p.noTrack)return `<p class="mut" style="margin:0">Ask a manager to ${w.st==='out'?'clock you in':'clock you out'}.</p>`; return `<div class="clk-off"><button class="btn lg pri" data-a="qrMine">${ic('qr')}Show my QR code</button><small>${w.st==='out'?'Clock in':'Clock out'} at the tablet at work: hold this code up to its camera, or tap your name.</small></div>` }
   if(w.st==='out')return `<button class="${cls} pri" data-a="clk" data-k="in" ${id}>${ic('play')}Clock in</button>`;
   if(w.st==='break')return `<button class="${cls} pri" data-a="clk" data-k="bend" ${id}>${ic('coffee')}End break</button><button class="${cls}" data-a="clk" data-k="out" ${id}>${ic('stop')}Clock out</button>`;
   return `<button class="${cls}" data-a="clk" data-k="bstart" ${id}>${ic('coffee')}Start break</button><button class="${cls} bad" data-a="clk" data-k="out" ${id}>${ic('stop')}Clock out</button>` }
@@ -3599,13 +3598,15 @@ A.docTplReset=()=>{ const t=$('[name=wbody]'); if(t)t.value=WELCOME_TXT };
 const _vHome=V.home, _vClock=V.clock, _vDash=V.dash, _vInbox=V.inbox;
 function withBanner(h,b){ if(!b)return h; const pb=(typeof previewBar==='function')?previewBar():''; return pb&&h.startsWith(pb)?pb+b+h.slice(pb.length):b+h }
 /* Dashboard: the documents alert as one tidy line. The whole line opens the Documents page; the small arrow minimises it. */
-function docLine(blocked,label,short){ if(S.ui.docMin)return docBox(blocked,label,'','');
-  return `<div class="alert dline"><button type="button" class="dline-go" data-a="go" data-k="docs" title="Open the Documents page">${ic(blocked?'lock':'alert')}<b><span class="dl-l">${esc(label)}</span><span class="dl-s">${esc(short||label)}</span></b>${ic('chr')}</button><button type="button" class="btn sm dline-min" data-a="docMin" aria-expanded="true" title="Minimise" aria-label="Minimise">${ic('chu')}</button></div>` }
+function docLine(blocked,label,short,page){ if(S.ui.docMin)return docBox(blocked,label,'','');
+  return `<div class="alert dline"><button type="button" class="dline-go" data-a="go" data-k="${page||'docs'}" title="Open ${page==='mydocs'?'My documents':'the Documents page'}">${ic(blocked?'lock':'alert')}<b><span class="dl-l">${esc(label)}</span><span class="dl-s">${esc(short||label)}</span></b>${ic('chr')}</button><button type="button" class="btn sm dline-min" data-a="docMin" aria-expanded="true" title="Minimise" aria-label="Minimise">${ic('chu')}</button></div>` }
 function docBox(blocked,label,html,btn){ const mn=!!S.ui.docMin; if(mn)return `<button class="chip ${blocked?'red':'amber'}" style="margin:0 0 12px;cursor:pointer;border:0;font:inherit" data-a="docMin" aria-expanded="false">${ic(blocked?'lock':'alert')} ${esc(label)} ${ic('chd')}</button>`;
   return `<div class="alert" style="margin-bottom:14px">${ic(blocked?'lock':'alert')}<div style="flex:1">${html}</div>${btn}<button class="btn sm" data-a="docMin" aria-expanded="true" title="Minimise">Minimise ${ic('chu')}</button></div>` }
 A.docMin=()=>{ S.ui.docMin=!S.ui.docMin; save(); render() };
 function docBanner(p){ if(!p||p.noTrack)return ''; const al=docAlertsFor(p); if(!al.length)return ''; const blocked=!canStart(p)&&(dset().gate||isTrial(p)); const miss=al.filter(a=>a.k==='miss').length;
-  return docBox(blocked,isTrial(p)?'Confirm the welcome pack':blocked?'Finish your documents':'Documents need attention',(isTrial(p)?'<b>Confirm the welcome pack to start your trial.</b> ':blocked?'<b>Finish your documents before you can clock in.</b> ':'<b>Documents:</b> ')+(isTrial(p)?'':al.map(a=>esc(a.txt)).join(' ')),`<button class="btn sm pri" data-a="go" data-k="mydocs">My documents</button>`) }
+  /* staff: one short line, no list of what is missing (My documents shows that) */
+  const lab=isTrial(p)?'Confirm the welcome pack to start':blocked?'Finish your documents to clock in':miss?plural(miss,'document')+' missing':'Documents need attention';
+  return docLine(blocked,lab,lab,'mydocs') }
 V.home=()=>withBanner(_vHome(),docBanner(me()));
 V.clock=()=>withBanner(_vClock(),docBanner(me()));
 V.dash=()=>{ const al=docAlerts(); const n=new Set(al.map(a=>a.pid)).size; const blocked=dset().gate&&al.some(a=>a.sev==='bad'); const b=al.length?docLine(blocked,plural(n,'person','people')+' with documents to sort','Documents: '+plural(n,'person','people')):''; return withBanner(_vDash(),b) };
@@ -3899,7 +3900,7 @@ async function qrCheck(txt){ const m=/^PVQ1\.([A-Za-z0-9_-]+)\.(\d+)\.([0-9a-f]{
   if(!p.code&&typeof kCloud==='function'&&kCloud()){ const r=await syncPost('api/kqr',{txt:String(txt).trim()}); if(r.s!==200)return {err:'net',p}; if(r.j.err||!r.j.id)return {err:r.j.err||'bad',p}; return {p:P(r.j.id)||p} }
   if(!p.code)return {err:'bad',p}; const w=+m[2]; if(Math.abs(qrWin()-w)>QR_SLACK)return {err:'old',p}; if(await qrSig(qrSecret(p),p.id+'.'+w)!==m[3])return {err:'bad',p}; return {p} }
 /* ---- my code, on the person's own phone ---- */
-function qrCard(){ const m=me(); if(!m||m.noTrack)return ''; return `<div class="card pad qr-card"><div class="tx"><b>My QR code</b><small>Hold it up to the tablet at work to clock in or out without typing a PIN.</small></div><button class="btn pri qr-btn" data-a="qrMine">${ic('qr')}Show my QR code</button></div>` }
+function qrCard(){ const m=me(); if(!m||m.noTrack)return ''; if(S.tt&&S.tt.dev&&!S.tt.dev.web&&S.tt.dev.kiosk)return ''; /* tablet only: the QR button sits in the clock card instead, so it is not said twice */ return `<div class="card pad qr-card"><div class="tx"><b>My QR code</b><small>Hold it up to the tablet at work to clock in or out without typing a PIN.</small></div><button class="btn pri qr-btn" data-a="qrMine">${ic('qr')}Show my QR code</button></div>` }
 /* the card goes under the preview bar, not above it */
 const qrTop=h=>{ const c=qrCard(); if(!c)return h; const pb=(typeof previewBar==='function')?previewBar():''; return pb&&h.startsWith(pb)?pb+c+h.slice(pb.length):c+h };
 { const _c=V.clock; V.clock=()=>qrTop(_c()) }
@@ -3945,7 +3946,7 @@ function qrEnsureCodes(){ const m=me(); if(!m||!isAdmin(m))return; let ch=false;
    A tablet left open all day never reloads the page, so it kept running an old copy of the app
    (the kiosk refused fresh QR codes because it still used the first version's timing).
    The app now checks a small version file and reloads itself when nobody is in the middle of something. */
-const BUILD='33825f7bc8e3';
+const BUILD='7f44a4c7c831';
 let updNew=false, updAt=0;
 function updBusy(){ const a=document.activeElement; if(a&&/INPUT|SELECT|TEXTAREA/.test(a.tagName))return true; if(PN||$('#mdl-root .mdl'))return true; if(U.kiosk&&U.kq)return true; if(typeof SYNC!=='undefined'&&(SYNC.busy||SYNC.dirty))return true; return false }
 function updGo(){ try{ sessionStorage.setItem('pv-upd',String(Date.now())) }catch(e){} location.reload() }

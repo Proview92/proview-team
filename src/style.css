@@ -911,8 +911,7 @@ table.kx-rt{width:100%;border-collapse:collapse;table-layout:fixed;min-width:640
 #updbar b{background:var(--pri);color:var(--onpri);border-radius:99px;padding:5px 12px;font-size:14px}
 @media(min-width:861px){#updbar{bottom:20px}}
 
-.clk-off{display:flex;align-items:center;gap:12px;border:1px solid var(--line);border-radius:10px;padding:12px 14px;max-width:460px}
-.clk-off svg{width:28px;height:28px;flex:0 0 28px}.clk-off span{display:grid;gap:2px}.clk-off b{font-size:17px}.clk-off small{color:var(--mut);font-size:14px}
+.clk-off{display:grid;gap:8px;max-width:460px}.clk-off .btn{width:100%;justify-content:center}.clk-off small{color:var(--mut);font-size:14px;line-height:1.35}
 
 /* location form: find the address */
 .locfind{display:flex;gap:8px;flex-wrap:wrap;margin:2px 0 10px}.locfind .btn{min-height:46px}
