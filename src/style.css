@@ -931,3 +931,4 @@ table.rota .shift.ro{display:block;cursor:default;pointer-events:none}
 table.rota tr.rme>td{background:var(--pril)}table.rota tr.rme>td.stk{background:var(--pril)}
 table.rota.rost .stk{min-width:118px}table.rota.rost th,table.rota.rost td{padding-left:8px;padding-right:8px}
 @media(max-width:600px){table.rota.rost .stk .av{display:none}table.rota.rost .stk{min-width:96px}}
+table.kx-rt tr.kx-rg th{text-align:left;font-size:13px;letter-spacing:.06em;text-transform:uppercase;color:#aeb6d6;background:#161a30;padding:8px 10px}

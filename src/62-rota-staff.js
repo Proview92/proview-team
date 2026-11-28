@@ -1,15 +1,15 @@
 /* ===== Rota for staff: reference only (28 Nov 2026) =====
    A staff login that has "Rota" ticked used to get the manager's rota: auto-generate, publish, add shift, downloads.
-   Staff now get a plain view of the published rota for the whole team, their own row first. Nothing can be changed.
+   Staff now get a plain view of the published rota for the whole team, gathered by group or role, their own row highlighted. Nothing can be changed.
    Managers, admins and the owner keep the full rota. The server refuses staff changes too. */
 const rotaCan=()=>{ const m=me(); return !!m&&isMgr(m)&&feat(m,'rota') };
 { const _r=V.rota; V.rota=()=>rotaCan()?_r():rotaStaff() }
 function rotaStaff(){ const m=me(), ws=U.t.rw||wkStart(today()), days=weekDays(ws);
   const seen=s=>s.pub||s.date<today(); const shs=S.shifts.filter(s=>s.date>=ws&&s.date<=addD(ws,6)&&seen(s));
-  let ppl=S.people.filter(p=>!p.archived&&!p.noTrack); ppl=by(ppl,p=>(p.id===m.id?'0':'1')+String(p.name||'').toLowerCase());
+  const ppl=rgSort(S.people.filter(p=>!p.archived&&!p.noTrack));
   const head=`<tr><th class="stk">Team</th>${days.map(d=>`<th class="${d===today()?'tod':''}">${DN[dow(d)]} ${pd(d).getDate()}</th>`).join('')}<th class="r">Week</th></tr>`;
   const cell=(d,l,p)=>{ const lv=p&&leaveOn(p.id,d,true); return `<td class="${d===today()?'tod':''}">${l.map(s=>`<span class="shift ro ${s.pid?'':'open'}">${shRng(s)}${(()=>{ const x=shActName(s); return x?`<small>${esc(x)}</small>`:'' })()}</span>`).join('')}${lv&&lv.st!=='pending'?'<span class="chip purple" style="margin-bottom:3px">Leave</span>':''}</td>` };
-  const rows=ppl.map(p=>{ const l=sortSh(shs.filter(s=>s.pid===p.id)); return `<tr class="${p.id===m.id?'rme':''}"><td class="stk"><div class="who">${av(p,'sm')}<div><b>${esc(p.name)}${p.id===m.id?' (you)':''}</b></div></div></td>${days.map(d=>cell(d,l.filter(s=>s.date===d),p)).join('')}<td class="r num"><b>${l.length?fd(sum(l,shMin)):''}</b></td></tr>` }).join('');
+  const rows=ppl.map((p,ix)=>{ const l=sortSh(shs.filter(s=>s.pid===p.id)); return rgHead(p,ix?ppl[ix-1]:null,9,ppl)+`<tr class="${p.id===m.id?'rme':''}"><td class="stk"><div class="who">${av(p,'sm')}<div><b>${esc(p.name)}${p.id===m.id?' (you)':''}</b></div></div></td>${days.map(d=>cell(d,l.filter(s=>s.date===d),p)).join('')}<td class="r num"><b>${l.length?fd(sum(l,shMin)):''}</b></td></tr>` }).join('');
   const opens=sortSh(shs.filter(s=>!s.pid)); const openRow=opens.length?`<tr class="orow"><td class="stk"><div class="who"><div><b>Open shifts</b><small>Nobody assigned yet</small></div></div></td>${days.map(d=>cell(d,opens.filter(s=>s.date===d),null)).join('')}<td></td></tr>`:'';
   const none=!shs.length;
   return `<div class="bar rbar1">${dnav(fdm(ws)+' – '+fdy(addD(ws,6)),'rwPrev','rwNext')}${ws===wkStart(today())?'':'<button class="btn" data-a="rwToday">This week</button>'}</div>
