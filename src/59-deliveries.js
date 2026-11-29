@@ -35,4 +35,4 @@ I.kDvPh=el=>{ const f=el.files&&el.files[0]; const q=U.kq; if(!f||el._busy||!q||
 A.kDvSave=()=>{ const q=U.kq; if(!q||!q.dv)return; const v=q.dv; const fail=m=>{ q.err=m; U.kForce=true; renderKiosk(); kClose(120000) };
   if(!String(v.sup||'').trim())return fail('Choose the supplier.'); if(!String(v.item||'').trim())return fail('Write the item or product.');
   const n={id:uid(),d:today(),sup:String(v.sup).trim(),item:String(v.item).trim(),qty:String(v.qty||'').trim(),kind:v.kind||'missing',note:'',by:q.pid,at:Date.now()}; if(v.ph)n.ph=v.ph;
-  S.deliv.push(n); q.dv=null; q.step='msg'; q.msg='Saved. The manager can see it in the deliveries log.'; U.kForce=true; commit(); renderKiosk(); kClose(2500) };
+  S.deliv.push(n); q.dv=null; q.err=''; q.step='act'; U.kForce=true; commit(); renderKiosk(); kClose(K_ACT); toast('Saved. The manager can see it in the deliveries log.') };

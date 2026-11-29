@@ -1,7 +1,7 @@
 /* kiosk extras for a shared tablet: after name and PIN a person can also open today's checklist
    (tick tasks, add photos) and look at the team rota. Nothing here can change the rota. */
-const K_IDLE=60000;
-function kTaskRows(pid,d){ const L=tasksOn(d).map(t=>{ const as=taskAssignees(t,d), mine=as.includes(pid), open=!as.length; return {t,as,mine,open,can:mine||open,done:mine?taskDoneBy(t,d,pid):taskState(t,d)==='done'} }); return by(L,x=>(x.can?'0':'1')+(x.t.time||'99:99')+String(S.tasks.indexOf(x.t)).padStart(5,'0')) } /* timed tasks first, then the order they were set up in */
+const K_IDLE=180000, K_ACT=120000; /* 3 minutes on the checklist, rota or a delivery note, 2 minutes on a person's menu, before the tablet asks who it is again */
+function kTaskRows(pid,d){ const L=tasksOn(d).filter(t=>tkRoleOk(t,P(pid))).map(t=>{ const as=taskAssignees(t,d), mine=as.includes(pid), open=!as.length; return {t,as,mine,open,can:mine||open,done:mine?taskDoneBy(t,d,pid):taskState(t,d)==='done'} }); return by(L,x=>(x.can?'0':'1')+(x.t.time||'99:99')+String(S.tasks.indexOf(x.t)).padStart(5,'0')) } /* timed tasks first, then the order they were set up in */
 function kTasksHtml(q){ const p=P(q.pid), d=today(), L=kTaskRows(p.id,d), left=L.filter(x=>x.can&&!x.done).length;
   const rows=L.map(x=>{ const t=x.t, ph=tkPhotosOf(t,d), full=ph.length>=TKPH_MAX;
     const who=x.mine||x.open?'':'For '+x.as.map(id=>esc(((P(id)||{}).name||'').split(' ')[0])).join(', ');
@@ -15,7 +15,7 @@ function kRotaHtml(q){ const p=P(q.pid), ws=q.ws||wkStart(today()), days=weekDay
 /* the two extra buttons under Clock in / Clock out */
 function kMoreBtns(p){ const left=kTaskRows(p.id,today()).filter(x=>x.can&&!x.done).length;
   return `<button class="btn lg" data-a="kGo" data-k="tasks">${ic('tasks')}Today's checklist${left?` <span class="kx-n">${left}</span>`:''}</button><button class="btn lg" data-a="kGo" data-k="rota">${ic('cal')}Team rota</button><button class="btn lg" data-a="kGo" data-k="deliv">${ic('alert')}Delivery problem</button>` }
-A.kGo=d=>{ const q=U.kq; if(!q||!q.pid)return; q.step=d.k; U.kHold=0; if(d.k==='deliv')q.dv={d:today(),sup:'',kind:'missing',item:'',qty:'',note:'',ph:''}; U.kForce=true; renderKiosk(); kClose(d.k==='act'?30000:d.k==='deliv'?120000:K_IDLE) };
+A.kGo=d=>{ const q=U.kq; if(!q||!q.pid)return; q.step=d.k; U.kHold=0; if(d.k==='deliv')q.dv={d:today(),sup:'',kind:'missing',item:'',qty:'',note:'',ph:''}; U.kForce=true; renderKiosk(); kClose(d.k==='act'?K_ACT:K_IDLE) };
 A.kRw=d=>{ const q=U.kq; if(!q)return; q.ws=addD(q.ws||wkStart(today()),7*Number(d.v)); renderKiosk(); kClose(K_IDLE) };
 A.kTk=d=>{ const q=U.kq; if(!q||!q.pid)return; const day=today(); const x=kTaskRows(q.pid,day).find(y=>y.t.id===d.id); if(!x||!x.can)return;
   if(!x.done&&x.t.needPh&&!tkPhotosOf(x.t,day).length){ toast('Add a photo first, then tick it.'); kClose(K_IDLE); return }
@@ -28,5 +28,5 @@ I.kPhoto=el=>{ const f=el.files&&el.files[0]; const q=U.kq; if(!f||el._busy||!q|
   tkPhShrink(f,(data,err)=>{ U.kHold=0; if(!data){ toast(err||'Could not add the photo.'); kClose(K_IDLE); return }
     S.tkPhotos.push({id:uid(),tid:t.id,d,by:pid,at:Date.now(),data}); commit(); if(U.kiosk&&U.kq&&U.kq.pid===pid){ renderKiosk(); kClose(K_IDLE) } toast('Photo added. Managers can see it now.') }) };
 /* keep the screen open while someone is using it or the camera is open; go back to the names when they stop */
-document.addEventListener('pointerdown',e=>{ if(!U.kiosk||!U.kq||!e.target.closest)return; U.kHold=e.target.closest('.kx-ph')?Date.now():0; if(!/^(INPUT|TEXTAREA)$/.test(e.target.tagName)&&document.activeElement&&document.activeElement.blur&&e.target.closest('#kiosk-root [data-a]'))document.activeElement.blur(); if((U.kq.step==='tasks'||U.kq.step==='rota'||U.kq.step==='deliv')&&e.target.closest('#kiosk-root'))kClose(U.kq.step==='deliv'?120000:K_IDLE) },true);
+document.addEventListener('pointerdown',e=>{ if(!U.kiosk||!U.kq||!e.target.closest)return; U.kHold=e.target.closest('.kx-ph')?Date.now():0; if(!/^(INPUT|TEXTAREA)$/.test(e.target.tagName)&&document.activeElement&&document.activeElement.blur&&e.target.closest('#kiosk-root [data-a]'))document.activeElement.blur(); if((U.kq.step==='tasks'||U.kq.step==='rota'||U.kq.step==='deliv')&&e.target.closest('#kiosk-root'))kClose(K_IDLE) },true);
 document.addEventListener('scroll',e=>{ if(U.kiosk&&U.kq&&(U.kq.step==='tasks'||U.kq.step==='rota'))kClose(K_IDLE) },true);
