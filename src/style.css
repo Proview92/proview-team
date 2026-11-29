@@ -13,7 +13,7 @@ p{margin:0 0 8px}
 small,.mut{color:var(--mut)}
 .num{font-variant-numeric:tabular-nums}
 svg.i{width:18px;height:18px;flex:none;stroke:currentColor;fill:none;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
-.app{display:grid;grid-template-columns:var(--sw,232px) minmax(0,1fr);height:100%}
+.app{display:grid;grid-template-columns:var(--sw,212px) minmax(0,1fr);height:100%}
 .app.col{--sw:68px}
 .side{background:var(--nav);color:#c5c9d8;display:flex;flex-direction:column;padding:14px 10px;overflow-y:auto;min-height:0;gap:2px}
 .brand{color:#fff;font-weight:700;font-size:16px;padding:6px 10px 12px;letter-spacing:-.01em;display:flex;align-items:center;gap:10px}
@@ -269,7 +269,7 @@ table.t td small{display:block}
 .mnu{display:none}
 @media(max-width:860px){
   .app{grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(0,1fr) auto}
-  .side{position:fixed;left:0;top:0;bottom:0;width:260px;z-index:65;transform:translateX(-100%);transition:transform .2s,box-shadow .2s;box-shadow:none;visibility:hidden}
+  .side{position:fixed;left:0;top:0;bottom:0;width:216px;z-index:65;transform:translateX(-100%);transition:transform .2s,box-shadow .2s;box-shadow:none;visibility:hidden}
   .app.mo .side{transform:none;box-shadow:6px 0 30px rgba(0,0,0,.3);visibility:visible}
   .app.col .lbl,.app.col .ng span,.app.col .bdg,.app.col .brand div{display:revert}
   .app.col .nv{justify-content:flex-start;padding:8px 12px}
@@ -979,3 +979,6 @@ html,body{overflow-x:hidden}.content .tw{max-width:100%;overscroll-behavior-x:co
 .kx-qronly{display:flex;align-items:center;justify-content:center;gap:10px;margin:0;padding:14px;border:2px dashed #3a4569;color:#c9d0e4;font-size:16px;text-align:center}.kx-qronly svg{flex:none;width:22px;height:22px}
 
 .kside[data-a]{cursor:pointer;text-align:left}.kside.pick{border-color:#6f86ff}.kside.pick p b{color:#fff;font-size:15px}
+
+/* My QR code page: the PIN underneath, hidden until asked for */
+.qr-pin{display:flex;align-items:center;gap:10px;justify-content:center;flex-wrap:wrap;margin-top:14px;padding-top:14px;border-top:1px solid var(--line)}.qr-pin span{color:var(--mut)}.qr-pin b{font-size:20px;letter-spacing:.12em;min-width:64px;text-align:center}
