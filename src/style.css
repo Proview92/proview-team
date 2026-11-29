@@ -953,3 +953,8 @@ table.t.cov td.stk small{white-space:nowrap}
 /* Access pop-up: the email invite button. One line on a wide screen; on a phone it takes its own row, centred, with the address underneath in smaller text */
 .pnl .pf .pf-inv{min-width:0;max-width:100%;gap:5px}.pf-inv .pf-i1{display:inline-flex;align-items:center;gap:8px;white-space:nowrap}.pf-inv small{font:inherit;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.pf-inv small i{font-style:normal}
 @media(max-width:600px){ .pnl .pf .pf-inv{flex:1 1 100%;flex-direction:column;justify-content:center;align-items:center;gap:1px;padding-top:8px;padding-bottom:8px} .pf-inv small{font-size:14px;font-weight:500;color:var(--mut);max-width:100%} .pf-inv small i{display:none} .pnl .pf:has(.pf-inv) .sp{display:none} .pnl .pf:has(.pf-inv) .btn:not(.pf-inv){flex:1 1 auto;justify-content:center} }
+
+/* Staff home, top card: two lines. Line 1 the name and the one thing to do (QR code or clock buttons); line 2 today's shift, role and status. */
+.hm .hm1{display:flex;align-items:center;gap:10px;flex-wrap:wrap}.hm .hm1 h2{flex:1 0 auto;max-width:100%;margin:0;font-size:20px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.hm .hm1 .clkb{flex:none;display:flex;gap:8px;flex-wrap:wrap}.hm .hm-qr{min-height:46px;white-space:nowrap}
+.hm .hm2{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-top:10px;font-size:15px}.hm .g-s{display:none}
+@media(max-width:480px){ .hm .g-l{display:none} .hm .g-s{display:inline} }
