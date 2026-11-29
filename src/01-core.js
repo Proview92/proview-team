@@ -142,7 +142,7 @@ function canPage(k){ const m=me(); if(!m)return false;
   const ft={timesheets:'timesheets',rota:'rota',tasks:'tasks',live:'timesheets',timeoff:'timeoff',reports:'reports',ai:'ai','s-people':'people','s-users':'people','s-payslips':'payslips','s-tracking':'settings','s-schedules':'settings','s-holidays':'settings','s-locations':'settings','s-projects':'settings','s-company':'settings'}[k];
   if(['locations'].includes(k))return isAdmin(m)&&bizList().length>1;
   if(k==='resolve')return isTop(m)&&(feat(m,'timesheets')||feat(m,'rota')||feat(m,'timeoff')||isAdmin(m));
-  if(['start'].includes(k))return isAdmin(m);
+  if(k==='start')return isAdmin(m)&&onbDone()<ONB.length; /* leaves the menu once every step is done */
   if(k==='start')return isAdmin(m)&&!S.onb.dismissed;
   if(k==='s-company'||k==='s-tracking'||k==='s-schedules')return isAdmin(m)||(m.role==='manager'&&feat(m,'settings'));
   if(['dash'].includes(k))return isTop(m);

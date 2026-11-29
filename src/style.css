@@ -949,3 +949,7 @@ table.t.cov thead .stk{background:var(--card);z-index:2}
 table.t.cov td.stk small{white-space:nowrap}
 @media(max-width:600px){table.t.cov .stk{min-width:128px;max-width:150px}table.t.cov td.stk b{font-size:14px}table.t.cov td.stk small{font-size:12px}}
 .card.tw.covc>.hd{position:sticky;left:0}
+
+/* Access pop-up: the email invite button. One line on a wide screen; on a phone it takes its own row, centred, with the address underneath in smaller text */
+.pnl .pf .pf-inv{min-width:0;max-width:100%;gap:5px}.pf-inv .pf-i1{display:inline-flex;align-items:center;gap:8px;white-space:nowrap}.pf-inv small{font:inherit;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.pf-inv small i{font-style:normal}
+@media(max-width:600px){ .pnl .pf .pf-inv{flex:1 1 100%;flex-direction:column;justify-content:center;align-items:center;gap:1px;padding-top:8px;padding-bottom:8px} .pf-inv small{font-size:14px;font-weight:500;color:var(--mut);max-width:100%} .pf-inv small i{display:none} .pnl .pf:has(.pf-inv) .sp{display:none} .pnl .pf:has(.pf-inv) .btn:not(.pf-inv){flex:1 1 auto;justify-content:center} }
