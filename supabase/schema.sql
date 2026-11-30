@@ -790,3 +790,14 @@ create table if not exists public.pt_client_errors (
 );
 create index if not exists pt_client_errors_site_last on public.pt_client_errors (site, last_at desc);
 alter table public.pt_client_errors enable row level security;
+
+-- Server-only keys (30 Nov 2026): the key pair that signs phone notifications, made by the server on first use.
+-- Row level security on with no policies, and no access for the app's own logins: only the server reads it.
+create table if not exists public.pt_server_keys (
+  name text primary key,
+  value jsonb not null,
+  created_at timestamptz not null default now()
+);
+alter table public.pt_server_keys enable row level security;
+revoke all on public.pt_server_keys from anon, authenticated;
+revoke all on public.pt_client_errors from anon, authenticated;

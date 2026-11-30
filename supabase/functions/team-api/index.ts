@@ -30,7 +30,7 @@
 //   POST api/err       { kind, msg, stack, page, build, ua, screen, pid } → { ok }   (the app reports a fault it hit; kept in pt_client_errors)
 //   POST api/daily     { day, title, body } → { sent, n }      (the day's checklist summary, once a day, to the owner and admins)
 import { createClient, SupabaseClient } from "https://esm.sh/@supabase/supabase-js@2.45.4";
-import { pushHostOk, sendPush } from "./webpush.ts";
+import { b64u, pushHostOk, sendPush } from "./webpush.ts";
 
 const CORS = {
   "Access-Control-Allow-Origin": "*",
@@ -204,6 +204,32 @@ function checkOps(st: Any, ops: Op[], u: Any) {
 }
 
 // ---------- storage ----------
+// The key pair that signs this app's phone notifications. It is made by the server the first time it is needed and kept
+// in pt_server_keys (a table only the server can read), so the private half never leaves the server.
+// VAPID_PUBLIC / VAPID_PRIVATE in the function's settings take over if someone sets them.
+let VAPID: Any = null;
+async function getVapid(db: SupabaseClient): Promise<{ pub: string; priv: string; subject: string }> {
+  if (VAPID) return VAPID;
+  const subject = Deno.env.get("VAPID_SUBJECT") || "mailto:botechsystm@gmail.com";
+  const ep = Deno.env.get("VAPID_PUBLIC"), es = Deno.env.get("VAPID_PRIVATE");
+  if (ep && es) return (VAPID = { pub: ep, priv: es, subject });
+  const none = { pub: "", priv: "", subject };
+  try {
+    let r = await db.from("pt_server_keys").select("value").eq("name", "vapid").maybeSingle();
+    if (r.error) return none;                                   // the table is not there: notifications stay off
+    if (!r.data) {
+      const kp = await crypto.subtle.generateKey({ name: "ECDSA", namedCurve: "P-256" }, true, ["sign", "verify"]) as CryptoKeyPair;
+      const jwk = await crypto.subtle.exportKey("jwk", kp.privateKey);
+      const raw = new Uint8Array(await crypto.subtle.exportKey("raw", kp.publicKey));
+      await db.from("pt_server_keys").upsert({ name: "vapid", value: { pub: b64u(raw), priv: jwk.d } }, { onConflict: "name", ignoreDuplicates: true });
+      r = await db.from("pt_server_keys").select("value").eq("name", "vapid").maybeSingle();   // whichever copy won, if two started at once
+    }
+    const v = r.data && (r.data as Any).value;
+    if (!v || !v.pub || !v.priv) return none;
+    return (VAPID = { pub: String(v.pub), priv: String(v.priv), subject });
+  } catch (e) { console.error("vapid", e); return none; }
+}
+
 const hex = (b: ArrayBuffer) => [...new Uint8Array(b)].map((x) => x.toString(16).padStart(2, "0")).join("");
 const sha = async (s: string) => hex(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(s)));
 const SESS_DAYS = 90;
@@ -396,8 +422,7 @@ Deno.serve(async (req) => {
     }
 
     // ----- phone notifications -----
-    const vapid = { pub: Deno.env.get("VAPID_PUBLIC") || "", priv: Deno.env.get("VAPID_PRIVATE") || "", subject: Deno.env.get("VAPID_SUBJECT") || "mailto:botechsystm@gmail.com" };
-    if (path === "api/pushkey" && req.method === "GET") return send({ key: vapid.pub && vapid.priv ? vapid.pub : "" });
+    if (path === "api/pushkey" && req.method === "GET") { const v = await getVapid(db); return send({ key: v.pub && v.priv ? v.pub : "" }); }
 
     if (path === "api/pushsub" && req.method === "POST") {
       const b = await body();
@@ -422,6 +447,7 @@ Deno.serve(async (req) => {
 
     // Sends to the phones of everyone "who" picks. A phone that has since unsubscribed is forgotten.
     const pushTo = async (who: (p: Any) => boolean, msg: Any): Promise<number> => {
+      const vapid = await getVapid(db);
       if (!vapid.pub || !vapid.priv) return -1;
       const subs: Any[] = (Array.isArray(state.pushSubs) ? state.pushSubs : []).filter((x: Any) => { const p = findIn(state, "people", x.pid); return p && !p.archived && who(p); });
       let ok = 0; const dead: string[] = [];
