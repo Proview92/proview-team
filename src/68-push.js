@@ -10,7 +10,7 @@ const pushIOS=()=>/iphone|ipad|ipod/i.test(navigator.userAgent)||(navigator.plat
 const pushStandalone=()=>{ try{ return window.navigator.standalone===true||matchMedia('(display-mode: standalone)').matches }catch(e){ return false } };
 const pushB64=s=>{ s=String(s).replace(/-/g,'+').replace(/_/g,'/'); s+='='.repeat((4-s.length%4)%4); const b=atob(s), a=new Uint8Array(b.length); for(let i=0;i<b.length;i++)a[i]=b.charCodeAt(i); return a };
 async function pushReg(){ return navigator.serviceWorker.register('sw.js') }
-async function pushLoad(){ if(!liveSite())return; try{ if(PUSH.key===null){ const r=await syncFetch('api/pushkey'); const j=r&&r.ok?await r.json():{}; PUSH.key=j.key||'' } }catch(e){ PUSH.key=PUSH.key||'' }
+async function pushLoad(){ if(!liveSite())return; try{ if(PUSH.key===null){ const j=await syncFetch('api/pushkey'); PUSH.key=(j&&j.key)||'' }  /* syncFetch hands back the answer already read */ }catch(e){ PUSH.key=PUSH.key||'' }
   try{ if(pushCan()){ const reg=await navigator.serviceWorker.getRegistration(); PUSH.sub=reg?await reg.pushManager.getSubscription():null } }catch(e){ PUSH.sub=null }
   PUSH.ready=true; const el=$('#pushrow'); if(el)el.outerHTML=pushRow() }
 function pushRow(){ let h='';

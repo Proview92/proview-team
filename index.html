@@ -4067,7 +4067,7 @@ function qrEnsureCodes(){ const m=me(); if(!m||!isAdmin(m))return; let ch=false;
    A tablet left open all day never reloads the page, so it kept running an old copy of the app
    (the kiosk refused fresh QR codes because it still used the first version's timing).
    The app now checks a small version file and reloads itself when nobody is in the middle of something. */
-const BUILD='22a9be8d3d91';
+const BUILD='1a43b2f2607e';
 let updNew=false, updAt=0;
 function updBusy(){ const a=document.activeElement; if(a&&/INPUT|SELECT|TEXTAREA/.test(a.tagName))return true; if(PN||$('#mdl-root .mdl'))return true; if(U.kiosk&&U.kq)return true; if(typeof SYNC!=='undefined'&&(SYNC.busy||SYNC.dirty))return true; return false }
 function updGo(){ try{ sessionStorage.setItem('pv-upd',String(Date.now())) }catch(e){} location.reload() }
@@ -4183,7 +4183,7 @@ const pushIOS=()=>/iphone|ipad|ipod/i.test(navigator.userAgent)||(navigator.plat
 const pushStandalone=()=>{ try{ return window.navigator.standalone===true||matchMedia('(display-mode: standalone)').matches }catch(e){ return false } };
 const pushB64=s=>{ s=String(s).replace(/-/g,'+').replace(/_/g,'/'); s+='='.repeat((4-s.length%4)%4); const b=atob(s), a=new Uint8Array(b.length); for(let i=0;i<b.length;i++)a[i]=b.charCodeAt(i); return a };
 async function pushReg(){ return navigator.serviceWorker.register('sw.js') }
-async function pushLoad(){ if(!liveSite())return; try{ if(PUSH.key===null){ const r=await syncFetch('api/pushkey'); const j=r&&r.ok?await r.json():{}; PUSH.key=j.key||'' } }catch(e){ PUSH.key=PUSH.key||'' }
+async function pushLoad(){ if(!liveSite())return; try{ if(PUSH.key===null){ const j=await syncFetch('api/pushkey'); PUSH.key=(j&&j.key)||'' }  /* syncFetch hands back the answer already read */ }catch(e){ PUSH.key=PUSH.key||'' }
   try{ if(pushCan()){ const reg=await navigator.serviceWorker.getRegistration(); PUSH.sub=reg?await reg.pushManager.getSubscription():null } }catch(e){ PUSH.sub=null }
   PUSH.ready=true; const el=$('#pushrow'); if(el)el.outerHTML=pushRow() }
 function pushRow(){ let h='';
