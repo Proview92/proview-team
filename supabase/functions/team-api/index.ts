@@ -478,7 +478,7 @@ Deno.serve(async (req) => {
       state.sumSent = day;
       const nr = await commit(db, site, rev, state, [{ k: "sumSent", set: day }]);
       if (!nr) return send({ sent: false, busy: true }, 409);        // another device got there first
-      const n = await pushTo((p) => isAdminU(p), { title: short(b.title, 80) || "Checklist summary", body: short(b.body, 300), tag: "daily-" + day });
+      const n = await pushTo((p) => isAdminU(p), { title: short(b.title, 80) || "Checklist summary", body: String(b.body == null ? "" : b.body).split(/\r?\n/).map((x) => short(x, 160)).filter(Boolean).slice(0, 6).join("\n").slice(0, 300), tag: "daily-" + day });
       return send({ sent: true, n: Math.max(0, n) });
     }
 

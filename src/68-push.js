@@ -38,8 +38,9 @@ function pushCard(){ const tt=S.tt; if(liveSite()&&!PUSH.ready)setTimeout(pushLo
 /* the summary itself: counts, then the names of what was missed */
 function sumText(d){ const L=S.tasks.filter(t=>taskOccurs(t,d)); const st=t=>{ try{ return taskState(t,d) }catch(e){ return 'todo' } };
   const miss=L.filter(t=>st(t)!=='done').map(t=>String(t.title||'Task').slice(0,40)); const dv=(S.deliv||[]).filter(x=>x.d===d).length;
-  let body=L.length?`${L.length-miss.length} of ${L.length} done.`+(miss.length?' Not done: '+miss.slice(0,4).join(', ')+(miss.length>4?' and '+(miss.length-4)+' more':'')+'.':' Nothing missed.'):'No checklists were due.';
-  if(dv)body+=' '+plural(dv,'delivery problem')+' logged.';
+  /* one short line per point, so it reads at a glance on a phone (30 Nov 2026) */
+  let body=L.length?`${L.length-miss.length} of ${L.length} checklists done`+(miss.length?'\nNot done: '+miss.slice(0,4).join(', ')+(miss.length>4?' and '+(miss.length-4)+' more':''):'\nNothing missed'):'No checklists were due';
+  if(dv)body+='\n'+plural(dv,'delivery problem')+' logged';
   return {title:(S.org.name||'Checklist')+': '+(d===today()?"today's":"yesterday's")+' checklist',body} }
 /* which day is due: today once the time has passed; yesterday if it was missed (tablet asleep, say) */
 function sumDue(now){ const at=S.tt&&S.tt.sumAt; if(!at||!/^\d\d:\d\d$/.test(at))return ''; const n=now||new Date(); const hm=String(n.getHours()).padStart(2,'0')+':'+String(n.getMinutes()).padStart(2,'0'); const t=today(), y=addD(t,-1);
