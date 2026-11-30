@@ -991,3 +991,6 @@ html,body{overflow-x:hidden}.content .tw{max-width:100%;overscroll-behavior-x:co
 /* Payslip check list: one file per line, in one column, so it reads top to bottom */
 .pnl .pb:has(.pbrow){column-count:1!important}
 @media(min-width:760px){.pnl .pbrow{flex-wrap:nowrap!important}.pnl .pbrow select{flex:0 0 220px}.pnl .pbrow .pbst{flex:0 0 190px}}
+
+/* Notification with extra lines: one short line per point */
+.nfl{display:block;font-weight:400;margin-top:3px;line-height:1.35}.nfl b{font-weight:700}
