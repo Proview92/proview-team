@@ -2828,8 +2828,10 @@ V.inbox=()=>{ const l=inboxItems(); return l.length?`<div class="card">${l.map(i
 
 /* ----- notifications ----- */
 const myNotifs=()=>{ const m=me(); return S.notifs.filter(n=>!n.to||n.to===m.id).sort((a,b)=>b.ts-a.ts) };
-V.notifs=()=>{ const l=myNotifs(); const un=l.filter(n=>!n.read).length; const ico={leave:'sun',rota:'cal',time:'clock',task:'tasks',doc:'doc'};
-  return `<div class="bar"><span class="mut">${un?plural(un,'unread notification'):'All caught up'}</span><span class="sp"></span><button class="btn" data-a="notifAll"${un?'':' disabled'}>Mark all as read</button></div>`+(l.length?`<div class="card">${l.map(n=>`<button class="nowc" style="width:100%;text-align:left;background:${n.read?'transparent':'var(--pril)'};cursor:pointer;border-left:0;border-right:0;border-bottom:0;font:inherit;color:inherit" data-a="notifGo" data-id="${n.id}"><span class="av sm" style="background:${n.read?'var(--mut)':'var(--pri)'}">${ic(ico[n.kind]||'bell')}</span><span style="flex:1"><b style="font-weight:${n.read?500:700}">${esc(n.text)}</b><small style="display:block;color:var(--mut)">${ago(n.ts)}</small></span>${n.read?'':'<span class="chip blue">New</span>'}</button>`).join('')}</div>`:`<div class="card">${empty('No notifications yet','You will see updates about rotas, time off and timesheets here.')}</div>`) };
+V.notifs=()=>{ const l=myNotifs(); const un=l.filter(n=>!n.read).length; const rd=l.length-un; const sh=U.nfAll?l:l.filter(n=>!n.read); const ico={leave:'sun',rota:'cal',time:'clock',task:'tasks',doc:'doc'};
+  return `<div class="bar"><span class="mut">${un?plural(un,'unread notification'):'All caught up'}</span><span class="sp"></span>${rd?`<button class="btn" data-a="notifRead">${U.nfAll?'Hide read':'Show read ('+rd+')'}</button>`:''}${un?`<button class="btn" data-a="notifAll">Mark all as read</button>`:''}</div>`+(sh.length?`<div class="card">${sh.map(n=>`<button class="nowc" style="width:100%;text-align:left;background:${n.read?'transparent':'var(--pril)'};cursor:pointer;border-left:0;border-right:0;border-bottom:0;font:inherit;color:inherit" data-a="notifGo" data-id="${n.id}"><span class="av sm" style="background:${n.read?'var(--mut)':'var(--pri)'}">${ic(ico[n.kind]||'bell')}</span><span style="flex:1"><b style="font-weight:${n.read?500:700}">${esc(n.text)}</b><small style="display:block;color:var(--mut)">${ago(n.ts)}</small></span>${n.read?'':'<span class="chip blue">New</span>'}</button>`).join('')}</div>`:`<div class="card">${l.length?empty('All caught up','Nothing new. Read ones are tucked away.'):empty('No notifications yet','You will see updates about rotas, time off and timesheets here.')}</div>`) };
+/* Read notifications drop out of the list; "Show read" brings them back (30 Nov 2026) */
+A.notifRead=()=>{ U.nfAll=!U.nfAll; render() };
 A.notifAll=()=>{ myNotifs().forEach(n=>n.read=true); commit() };
 A.notifGo=d=>{ const n=S.notifs.find(x=>x.id===d.id); if(!n)return; n.read=true; save(); const m=me(); const to={leave:'timeoff',rota:feat(m,'rota')?'rota':'home',time:isTop(m)&&feat(m,'timesheets')?'timesheets':'mysheet',task:isTop(m)?'tasks':'mytasks',doc:canPage('mydocs')?'mydocs':'docs',cover:mgrRota()?'rota':'home'}[n.kind]; if(to&&canPage(to))go(to); else render() };
 
@@ -4094,7 +4096,7 @@ function qrEnsureCodes(){ const m=me(); if(!m||!isAdmin(m))return; let ch=false;
    A tablet left open all day never reloads the page, so it kept running an old copy of the app
    (the kiosk refused fresh QR codes because it still used the first version's timing).
    The app now checks a small version file and reloads itself when nobody is in the middle of something. */
-const BUILD='8df24b9008db';
+const BUILD='e3bf36850a94';
 let updNew=false, updAt=0;
 function updBusy(){ const a=document.activeElement; if(a&&/INPUT|SELECT|TEXTAREA/.test(a.tagName))return true; if(PN||$('#mdl-root .mdl'))return true; if(U.kiosk&&U.kq)return true; if(typeof SYNC!=='undefined'&&(SYNC.busy||SYNC.dirty))return true; return false }
 function updGo(){ try{ sessionStorage.setItem('pv-upd',String(Date.now())) }catch(e){} location.reload() }
