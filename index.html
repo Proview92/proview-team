@@ -4067,7 +4067,7 @@ function qrEnsureCodes(){ const m=me(); if(!m||!isAdmin(m))return; let ch=false;
    A tablet left open all day never reloads the page, so it kept running an old copy of the app
    (the kiosk refused fresh QR codes because it still used the first version's timing).
    The app now checks a small version file and reloads itself when nobody is in the middle of something. */
-const BUILD='1a43b2f2607e';
+const BUILD='23109f5ece19';
 let updNew=false, updAt=0;
 function updBusy(){ const a=document.activeElement; if(a&&/INPUT|SELECT|TEXTAREA/.test(a.tagName))return true; if(PN||$('#mdl-root .mdl'))return true; if(U.kiosk&&U.kq)return true; if(typeof SYNC!=='undefined'&&(SYNC.busy||SYNC.dirty))return true; return false }
 function updGo(){ try{ sessionStorage.setItem('pv-upd',String(Date.now())) }catch(e){} location.reload() }
@@ -4237,6 +4237,11 @@ window.addEventListener('error',e=>{ if(!e||!e.message)return; errSend('error',e
 window.addEventListener('unhandledrejection',e=>{ const r=e&&e.reason; errSend('promise',(r&&r.message)||String(r),r&&r.stack) });
 /* the server refusing or failing a request is a fault too (not: wrong PIN, signed out, licence, someone else saved first) */
 (function(){ const _p=syncPost; syncPost=async function(path,body){ const r=await _p.apply(this,arguments); try{ if(path!=='api/err'&&r&&(r.s>=500||r.s===400||r.s===404))errSend('server',path+' answered '+r.s+(r.j&&r.j.error?' ('+String(r.j.error).slice(0,120)+')':''),'') }catch(e){} return r } })();
+
+/* ---- 70-drawer-panel.js ---- */
+/* Phone: a panel opened from the side menu used to open underneath the menu, so it looked like nothing happened
+   (Who's in/out, 30 Nov 2026). Any panel now closes the side menu first. */
+(function(){ const op=openPanel; openPanel=function(o){ if(U.mo){ U.mo=false; const a=document.querySelector('.app'); if(a)a.classList.remove('mo'); render() } return op.apply(this,arguments) } })();
 
 /* ---- 96-header.js ---- */
 /* ===== Top-right header group, the same in every Proview app =====
