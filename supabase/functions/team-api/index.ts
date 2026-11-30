@@ -24,7 +24,12 @@
 //   GET  api/state     → { rev, state }
 //   POST api/ops       { base, ops, cond? } → { rev, missed, dropped }
 //   GET  api/changes?since=N → { rev, ops } | { rev, snapshot }
+//   GET  api/pushkey   → { key }                     (the public key a phone needs to subscribe to notifications)
+//   POST api/pushsub   { sub } | { off: endpoint } → { ok, n }   (this person's phone wants, or no longer wants, notifications)
+//   POST api/pushtest  → { n }                       (send a test notification to this person's own phones)
+//   POST api/daily     { day, title, body } → { sent, n }      (the day's checklist summary, once a day, to the owner and admins)
 import { createClient, SupabaseClient } from "https://esm.sh/@supabase/supabase-js@2.45.4";
+import { pushHostOk, sendPush } from "./webpush.ts";
 
 const CORS = {
   "Access-Control-Allow-Origin": "*",
@@ -91,11 +96,16 @@ function visible(k: string, x: Any, u: Any, st: Any) {
     default: return true;
   }
 }
+// Kept on the server only: which phones asked for notifications. No phone is ever sent this, and no phone may write it.
+const HIDDEN = new Set(["pushSubs"]);
+// Written by the server only (through its own routes), never by a phone's ordinary save.
+const SERVER_ONLY = new Set(["pushSubs", "sumSent"]);
 const FILTERED = new Set(["people", "payslips", "payMap", "entries", "leave", "avail", "chat", "notifs", "exports"]);
 const viewItem = (k: string, x: Any, u: Any) => k === "people" ? redactPerson(x, u) : x;
 function viewState(st: Any, u: Any) {
   const o: Any = {};
   for (const k in st) {
+    if (HIDDEN.has(k)) continue;
     const v = st[k];
     o[k] = (FILTERED.has(k) && Array.isArray(v)) ? v.filter((x: Any) => x && visible(k, x, u, st)).map((x: Any) => viewItem(k, x, u)) : v;
   }
@@ -104,6 +114,7 @@ function viewState(st: Any, u: Any) {
 function viewOps(ops: Op[], u: Any, st: Any) {
   const out: Op[] = [];
   ops.forEach((o) => {
+    if (HIDDEN.has(o.k)) return;
     if (!FILTERED.has(o.k) || o.unset) { out.push(o); return; }
     if ("set" in o) { out.push({ k: o.k, set: Array.isArray(o.set) ? o.set.filter((x: Any) => x && visible(o.k, x, u, st)).map((x: Any) => viewItem(o.k, x, u)) : o.set }); return; }
     const up: Any[] = [], del = (o.del || []).slice();
@@ -357,6 +368,67 @@ Deno.serve(async (req) => {
       return send({ id: p.id });
     }
 
+    // ----- phone notifications -----
+    const vapid = { pub: Deno.env.get("VAPID_PUBLIC") || "", priv: Deno.env.get("VAPID_PRIVATE") || "", subject: Deno.env.get("VAPID_SUBJECT") || "mailto:botechsystm@gmail.com" };
+    if (path === "api/pushkey" && req.method === "GET") return send({ key: vapid.pub && vapid.priv ? vapid.pub : "" });
+
+    if (path === "api/pushsub" && req.method === "POST") {
+      const b = await body();
+      for (let attempt = 0; attempt < 5; attempt++) {
+        if (attempt) { ({ rev, state } = await loadState(db, site)); if (!state) return send({ error: "no state" }, 409); }
+        let subs: Any[] = Array.isArray(state.pushSubs) ? state.pushSubs.slice() : [];
+        if (b.off) subs = subs.filter((x) => !(x.pid === u.id && x.endpoint === String(b.off)));
+        else {
+          const sb = b.sub || {}, ep = String(sb.endpoint || ""), k = sb.keys || {};
+          if (!pushHostOk(ep) || ep.length > 1000 || !k.p256dh || !k.auth) return send({ error: "sub" }, 400);
+          subs = subs.filter((x) => x.endpoint !== ep);
+          subs.push({ id: (await sha(ep)).slice(0, 12), pid: u.id, endpoint: ep, p256dh: String(k.p256dh).slice(0, 200), auth: String(k.auth).slice(0, 100), at: Date.now() });
+          const mine = subs.filter((x) => x.pid === u.id);                       // at most 5 devices a person: the oldest go
+          if (mine.length > 5) { const drop = new Set(mine.slice(0, mine.length - 5).map((x) => x.id)); subs = subs.filter((x) => !drop.has(x.id)); }
+        }
+        state.pushSubs = subs;
+        const nr = await commit(db, site, rev, state, [{ k: "pushSubs", set: subs }]);
+        if (nr) return send({ ok: true, n: subs.filter((x) => x.pid === u.id).length });
+      }
+      return send({ error: "busy" }, 503);
+    }
+
+    // Sends to the phones of everyone "who" picks. A phone that has since unsubscribed is forgotten.
+    const pushTo = async (who: (p: Any) => boolean, msg: Any): Promise<number> => {
+      if (!vapid.pub || !vapid.priv) return -1;
+      const subs: Any[] = (Array.isArray(state.pushSubs) ? state.pushSubs : []).filter((x: Any) => { const p = findIn(state, "people", x.pid); return p && !p.archived && who(p); });
+      let ok = 0; const dead: string[] = [];
+      for (const sb of subs.slice(0, 40)) {
+        const st = await sendPush(sb, msg, vapid);
+        if (st >= 200 && st < 300) ok++; else if (st === 404 || st === 410) dead.push(sb.id);
+      }
+      if (dead.length) {
+        const cur = await loadState(db, site);
+        if (cur.state) { const left = (cur.state.pushSubs || []).filter((x: Any) => !dead.includes(x.id)); cur.state.pushSubs = left; await commit(db, site, cur.rev, cur.state, [{ k: "pushSubs", set: left }]); }
+      }
+      return ok;
+    };
+    const short = (v: unknown, n: number) => String(v == null ? "" : v).replace(/\s+/g, " ").trim().slice(0, n);
+
+    if (path === "api/pushtest" && req.method === "POST") {
+      const n = await pushTo((p) => p.id === u.id, { title: short((state.org && state.org.name) || "Proview Team", 60), body: "Notifications are working on this device.", tag: "test" });
+      return n < 0 ? send({ error: "nopush" }, 503) : send({ n });
+    }
+
+    if (path === "api/daily" && req.method === "POST") {
+      // the summary is worked out by a manager-level device (the kiosk tablet, usually) and sent once a day
+      if (!(isAdminU(u) || u.role === "manager")) return send({ error: "no" }, 403);
+      const b = await body();
+      const day = String(b.day || "");
+      if (!/^\d{4}-\d\d-\d\d$/.test(day)) return send({ error: "day" }, 400);
+      if (state.sumSent && String(state.sumSent) >= day) return send({ sent: false, already: true });
+      state.sumSent = day;
+      const nr = await commit(db, site, rev, state, [{ k: "sumSent", set: day }]);
+      if (!nr) return send({ sent: false, busy: true }, 409);        // another device got there first
+      const n = await pushTo((p) => isAdminU(p), { title: short(b.title, 80) || "Checklist summary", body: short(b.body, 300), tag: "daily-" + day });
+      return send({ sent: true, n: Math.max(0, n) });
+    }
+
     if (path === "api/state" && req.method === "GET") return send({ rev, state: viewState(state, u) });
 
     if (path === "api/ops" && req.method === "POST") {
@@ -364,7 +436,7 @@ Deno.serve(async (req) => {
       const base = Number(b.base) || 0;
       for (let attempt = 0; attempt < 6; attempt++) {
         if (attempt) { ({ rev, state } = await loadState(db, site)); u = findIn(state, "people", sess!.pid); if (!state || !u || u.archived) return send({ error: "token" }, 401); }
-        const chk = checkOps(state, Array.isArray(b.ops) ? b.ops : [], u);
+        const chk = checkOps(state, (Array.isArray(b.ops) ? b.ops : []).filter((o: Any) => o && !SERVER_ONLY.has(o.k)), u);
         const ops = chk.ops;
         // "Only if still free": e.g. taking a cover shift. If someone else got there first, nothing is changed.
         if (Array.isArray(b.cond)) {

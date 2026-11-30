@@ -982,3 +982,5 @@ html,body{overflow-x:hidden}.content .tw{max-width:100%;overscroll-behavior-x:co
 
 /* My QR code page: the PIN underneath, hidden until asked for */
 .qr-pin{display:flex;align-items:center;gap:10px;justify-content:center;flex-wrap:wrap;margin-top:14px;padding-top:14px;border-top:1px solid var(--line)}.qr-pin span{color:var(--mut)}.qr-pin b{font-size:20px;letter-spacing:.12em;min-width:64px;text-align:center}
+
+.pushrow{display:flex;align-items:center;gap:8px;flex-wrap:wrap;padding:4px 0 2px}
