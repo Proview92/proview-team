@@ -27,6 +27,7 @@
 //   GET  api/pushkey   → { key }                     (the public key a phone needs to subscribe to notifications)
 //   POST api/pushsub   { sub } | { off: endpoint } → { ok, n }   (this person's phone wants, or no longer wants, notifications)
 //   POST api/pushtest  → { n }                       (send a test notification to this person's own phones)
+//   POST api/err       { kind, msg, stack, page, build, ua, screen, pid } → { ok }   (the app reports a fault it hit; kept in pt_client_errors)
 //   POST api/daily     { day, title, body } → { sent, n }      (the day's checklist summary, once a day, to the owner and admins)
 import { createClient, SupabaseClient } from "https://esm.sh/@supabase/supabase-js@2.45.4";
 import { pushHostOk, sendPush } from "./webpush.ts";
@@ -313,6 +314,32 @@ Deno.serve(async (req) => {
       const nr = await commit(db, site, rev, state, [{ k: "people", up: [p], del: [] }]);
       if (!nr) return send({ error: "busy" }, 409);
       return send({ token: await newToken(db, site, p.id, user.id), id: p.id });
+    }
+
+    // ----- the app reports a fault it hit (works before a person is picked, so sign-in faults are caught too) -----
+    if (path === "api/err" && req.method === "POST") {
+      try {
+        const b = await body();
+        const cut = (v: unknown, n: number) => String(v == null ? "" : v).slice(0, n);
+        const msg = cut(b.msg, 400).trim();
+        if (!msg) return send({ ok: false });
+        const hourAgo = new Date(Date.now() - 3600e3).toISOString(), dayAgo = new Date(Date.now() - 864e5).toISOString();
+        // the same fault from the same version within a day is counted, not stored again
+        const same = await db.from("pt_client_errors").select("id,n").eq("site", site).eq("msg", msg).eq("build", cut(b.build, 40)).gt("last_at", dayAgo).order("last_at", { ascending: false }).limit(1);
+        if (same.data && same.data.length) {
+          await db.from("pt_client_errors").update({ n: Number(same.data[0].n || 1) + 1, last_at: new Date().toISOString() }).eq("id", same.data[0].id);
+          return send({ ok: true });
+        }
+        const recent = await db.from("pt_client_errors").select("id", { count: "exact", head: true }).eq("site", site).gt("at", hourAgo);
+        if ((recent.count || 0) >= 60) return send({ ok: false });           // a runaway device cannot fill the log
+        const p = b.pid ? findIn(state, "people", b.pid) : null;
+        await db.from("pt_client_errors").insert({
+          site, kind: cut(b.kind, 20), msg, stack: cut(b.stack, 2000), page: cut(b.page, 60), build: cut(b.build, 40), ua: cut(b.ua, 250), screen: cut(b.screen, 20),
+          pid: p ? p.id : null, who: p ? cut(p.name, 80) : null, role: p ? cut(p.role, 20) : null, email: cut(email, 120),
+        });
+        if (Math.random() < 0.05) await db.from("pt_client_errors").delete().lt("last_at", new Date(Date.now() - 60 * 864e5).toISOString());   // keep 60 days
+        return send({ ok: true });
+      } catch (e) { console.error("err log", e); return send({ ok: false }); }
     }
 
     // ----- everything below needs a signed-in person -----

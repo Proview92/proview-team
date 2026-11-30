@@ -76,7 +76,7 @@ SYNC.mark=function(){ if(!SYNC.on)return; clearTimeout(SYNC.t); SYNC.t=setTimeou
 function syncLock(){ SYNC.on=false; SYNC.locked=true; document.body.innerHTML='<div style="font:16px system-ui;padding:32px;max-width:420px;margin:auto"><h2>Access code needed</h2><p>This app is protected. Reload the page and enter the access code when asked.</p><button onclick="try{localStorage.removeItem(\'proview-code\')}catch(e){};location.reload()" style="font:inherit;padding:10px 16px">Reload</button></div>' }
 async function syncPush(){ if(!SYNC.on)return; if(SYNC.busy){ SYNC.dirty=true; return } const ops=syncDiff(); if(!ops.length&&!SYNC.cond)return; SYNC.busy=true; const after=syncSnap(S); let res='ok'; const cond=SYNC.cond;
   try{ const r=await syncFetch('api/ops',{method:'POST',body:JSON.stringify({base:SYNC.rev,ops,cond:cond||undefined})},20000); SYNC.snap=after; SYNC.rev=r.rev; SYNC.err=false; SYNC.cond=null; if(r.missed&&r.missed.length)syncRemote(r.missed);
-    if(r.dropped)syncResync() }
+    if(r.dropped){ try{ if(typeof errSend==='function')errSend('refused','The server refused '+r.dropped+' change'+(r.dropped===1?'':'s')+' this device tried to save','') }catch(e){} syncResync() } }
   catch(e){ if(e&&e.message==='token'){ syncTokenLost(); return } if(e&&e.message==='code'){ syncLock(); return }
     if(e&&e.status===409&&e.body&&e.body.conflict){ SYNC.cond=null; res='conflict'; SYNC.busy=false; await syncResync(true); return res }
     SYNC.err=true; res='err'; setTimeout(()=>SYNC.mark(),4000) }

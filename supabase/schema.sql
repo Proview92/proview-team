@@ -776,3 +776,17 @@ end $$;
 --   insert into public.pt_master_emails (email) values ('you@yourcompany.co.uk') on conflict do nothing;
 --   insert into public.pt_master_admins (user_id, email)
 --   select id, lower(email) from auth.users where lower(email) = 'you@yourcompany.co.uk' on conflict do nothing;
+
+-- Fault log (30 Nov 2026): faults the app hits on people's devices, reported by the app itself (POST api/err).
+-- Only the server writes and reads it (row level security on, no policies). Rows older than 60 days are cleared.
+create table if not exists public.pt_client_errors (
+  id bigint generated always as identity primary key,
+  site text not null,
+  at timestamptz not null default now(),        -- first seen
+  last_at timestamptz not null default now(),   -- last seen
+  n int not null default 1,                     -- how many times
+  kind text, msg text, stack text, page text, build text, ua text, screen text,
+  pid text, who text, role text, email text
+);
+create index if not exists pt_client_errors_site_last on public.pt_client_errors (site, last_at desc);
+alter table public.pt_client_errors enable row level security;
