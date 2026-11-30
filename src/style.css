@@ -984,3 +984,10 @@ html,body{overflow-x:hidden}.content .tw{max-width:100%;overscroll-behavior-x:co
 .qr-pin{display:flex;align-items:center;gap:10px;justify-content:center;flex-wrap:wrap;margin-top:14px;padding-top:14px;border-top:1px solid var(--line)}.qr-pin span{color:var(--mut)}.qr-pin b{font-size:20px;letter-spacing:.12em;min-width:64px;text-align:center}
 
 .pushrow{display:flex;align-items:center;gap:8px;flex-wrap:wrap;padding:4px 0 2px}
+
+/* Panels: the panel box itself must never scroll (only its body does). Tabbing or jumping to a field near the bottom
+   used to slide the whole panel up, hiding the title and leaving the buttons mid-screen (30 Nov 2026). */
+.pnl{overflow:clip}
+/* Payslip check list: one file per line, in one column, so it reads top to bottom */
+.pnl .pb:has(.pbrow){column-count:1!important}
+@media(min-width:760px){.pnl .pbrow{flex-wrap:nowrap!important}.pnl .pbrow select{flex:0 0 220px}.pnl .pbrow .pbst{flex:0 0 190px}}
