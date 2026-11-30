@@ -20,6 +20,7 @@ function leaveUsed(pid,polId,yr){ return sum(S.leave.filter(l=>l.pid===pid&&l.po
 function contractMin(p){ if(p.contract!=null&&p.contract!=='')return (Number(p.contract)||0)*60; const sc=sched(p); if(!sc)return 0; if(sc.type==='weekly')return (sc.hours||0)*60; if(sc.type==='flexible')return sum(sc.days,d=>(d.on?(d.hrs||0):0))*60; return sum(sc.days,d=>{ if(!d.on||!d.from)return 0; const f=mins(d.from),e=mins(d.to); return Math.max(0,(e<=f?e+1440:e)-f-unpaidBrk(sc)) }) }
 const rd=(m,mode,step)=>{ if(!mode||mode==='none'||!step)return m; if(mode==='up')return Math.ceil(m/step)*step; if(mode==='down')return Math.floor(m/step)*step; return Math.round(m/step)*step };
 function nowFor(e){ const n=nowMin(); return e.date===today()?Math.max(n,e.in):e.in+480 }
+function rotaStart(pid,d){ let m=null; (S.shifts||[]).forEach(x=>{ if(x.pid===pid&&x.date===d&&x.pub&&x.start!=null&&(m==null||x.start<m))m=x.start }); return m }
 function emin(e,p,pay){ // one entry -> minutes
   if(e.src==='hours')return {gross:e.mins||0,brk:0,worked:e.mins||0,inR:null,outR:null,open:false,late:0,hours:true};
   let o=e.out, open=false; if(o==null){o=nowFor(e);open=true}
@@ -28,7 +29,8 @@ function emin(e,p,pay){ // one entry -> minutes
   if(pay){ const r=S.tt.round; a=rd(a,r.inMode,r.inStep); b=rd(b,r.outMode,r.outStep); const g=r.grace||0;
     if(pl&&pl.from!=null){ if(a>pl.from&&a-pl.from<=g)a=pl.from; if(b<pl.to&&pl.to-b<=g&&!open)b=pl.to; if(sc&&!(sc.pay&&sc.pay.early)&&a<pl.from)a=pl.from }
     if(brk===0&&sc&&sc.auto&&(b-a)>=360)brk=unpaidBrk(sc) }
-  const late=(pl&&pl.from!=null)?Math.max(0,e.in-pl.from):0;
+  /* late is measured from the published rota shift for that day; the usual week is only the fallback (30 Nov 2026: 07:50 for an 08:00 shift showed as 50 min late) */
+  const rs=rotaStart(p.id,e.date); const late=rs!=null?Math.max(0,e.in-rs):(pl&&pl.from!=null)?Math.max(0,e.in-pl.from):0;
   return {gross,brk,worked:Math.max(0,b-a-brk),inR:a,outR:b,open,late}
 }
 const entFilter=(pid,d)=>S.entries.filter(e=>e.pid===pid&&e.date===d&&(U.loc==='all'||e.loc===U.loc));
