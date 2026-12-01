@@ -1000,3 +1000,6 @@ html,body{overflow-x:hidden}.content .tw{max-width:100%;overscroll-behavior-x:co
 
 /* The QR code must stay black on white even when a phone's browser forces dark mode on pages */
 .qrbox,.qrbox svg{color-scheme:only light;forced-color-adjust:none}
+
+/* Who's in/out: the line under a name wraps instead of running under the buttons */
+.nowc .who{min-width:0}.nowc .who>div{min-width:0}.nowc .who small{white-space:normal;display:block}
