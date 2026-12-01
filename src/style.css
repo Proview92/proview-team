@@ -997,3 +997,6 @@ html,body{overflow-x:hidden}.content .tw{max-width:100%;overscroll-behavior-x:co
 
 /* Briefing and summaries: one row per point */
 .pnl .pb ul.brf,ul.brf{list-style:none;margin:8px 0 0!important;padding:0!important}.brf li{padding:9px 0 9px 12px;border-bottom:1px solid var(--line);border-left:4px solid transparent;line-height:1.35}.brf li:last-child{border-bottom:0}.brf li.w{border-left-color:#d98a00}.brf li b{font-weight:800}.brf li b+span{display:block}
+
+/* The QR code must stay black on white even when a phone's browser forces dark mode on pages */
+.qrbox,.qrbox svg{color-scheme:only light;forced-color-adjust:none}

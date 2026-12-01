@@ -45,7 +45,8 @@ async function qrStart(){ qrStop(); qrMsg('Starting the camera…');
   catch(e){ qrStop(); const n=e&&e.name; U.kq={step:'msg',msg:n==='NotAllowedError'?'The camera is blocked on this tablet. Allow the camera for this site in the browser settings, or tap your name instead.':n==='NotFoundError'||(e&&e.message==='nocam')?'No camera was found on this device. Tap your name instead.':'The camera could not start. Tap your name instead.'}; U.kForce=true; renderKiosk(); kClose(7000) } }
 async function qrTick(){ if(!U.kiosk||!U.kq||U.kq.step!=='qr'){ qrStop(); return } const v=$('#kqv'); if(!v||QRS.busy||v.readyState<2||!v.videoWidth)return; QRS.busy=true;
   try{ const sc=Math.min(1,720/Math.max(v.videoWidth,v.videoHeight)); const w=Math.round(v.videoWidth*sc), h=Math.round(v.videoHeight*sc); const cv=QRS.cv||(QRS.cv=document.createElement('canvas')); cv.width=w; cv.height=h; const cx=cv.getContext('2d',{willReadFrequently:true}); cx.drawImage(v,0,0,w,h);
-    const r=jsQR(cx.getImageData(0,0,w,h).data,w,h,{inversionAttempts:'dontInvert'});
+    /* attemptBoth: some phones (Samsung Internet in dark mode) show the code white-on-black; the tablet now reads that too (1 Dec 2026) */
+    const r=jsQR(cx.getImageData(0,0,w,h).data,w,h,{inversionAttempts:'attemptBoth'});
     if(r&&r.data){ if(r.data===QRS.last&&Date.now()-QRS.lastAt<2500){ QRS.busy=false; return } QRS.last=r.data; QRS.lastAt=Date.now(); const c=await qrCheck(r.data);
       if(!U.kq||U.kq.step!=='qr'){ QRS.busy=false; return }
       if(c.p&&!c.err){ qrStop(); const p=c.p; if(!p.licensed){ U.kq={pid:p.id,step:'msg',msg:'No licence for '+p.name+'. Ask a manager.'}; U.kForce=true; renderKiosk(); kClose(4000) } else { U.kq={pid:p.id,step:'act',pin:'',qr:true}; U.kForce=true; renderKiosk(); kClose(30000) } }
