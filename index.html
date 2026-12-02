@@ -1609,7 +1609,7 @@ function emin(e,p,pay){ // one entry -> minutes
   const rs=rotaStart(p.id,e.date); const late=rs!=null?Math.max(0,e.in-rs):(pl&&pl.from!=null)?Math.max(0,e.in-pl.from):0;
   return {gross,brk,worked:Math.max(0,b-a-brk),inR:a,outR:b,open,late}
 }
-const entFilter=(pid,d)=>S.entries.filter(e=>e.pid===pid&&e.date===d&&(U.loc==='all'||e.loc===U.loc));
+const entFilter=(pid,d)=>S.entries.filter(e=>e.pid===pid&&e.date===d&&(U.loc==='all'||(e.loc||oneLoc())===U.loc));
 function dayCalc(p,d,pay){ const es=entFilter(p.id,d); let worked=0,brk=0,open=false,late=0,first=null,last=null,fin=1e9; es.forEach(e=>{const m=emin(e,p,pay); worked+=m.worked; brk+=m.brk; if(m.open)open=true; if(!m.hours&&m.inR!=null&&m.inR<fin){ fin=m.inR; late=m.late } if(!m.hours){ if(first==null||m.inR<first)first=m.inR; if(last==null||m.outR>last)last=m.outR }}); return {worked,brk,n:es.length,open,late,es,first,last} }
 function otFor(p,sc){ const m=otMode(); if(m==='off')return OT_OFF; if(m==='rules')return (sc&&sc.ot)||defOT(); const o=otPolOf(p), w=o.weekly||{}, h=Number(p.contract)||0; const weekly=w.mode==='contract'?{on:h>0,h,m:w.m||1.5}:w.mode==='hours'?{on:true,h:w.h||40,m:w.m||1.5}:{on:false,h:40,m:1.5}; return {daily:o.daily||OT_OFF.daily,dbl:o.dbl||OT_OFF.dbl,weekly,rest:o.rest||OT_OFF.rest,ph:o.ph||OT_OFF.ph,eve:o.eve||{on:false,from:'20:00',m:2}} }
 function eveMin(r,from){ let t=0; (r.es||[]).forEach(e=>{ if(e.src==='hours')return; const a=e.in; let b=e.out==null?nowFor(e):e.out; if(b<a)b+=1440; t+=Math.max(0,b-Math.max(a,from)) }); return t }
@@ -1631,13 +1631,16 @@ function rangeCalc(people,from,to,pay){ // totals for a date range across people
   for(let d=from;d<=to;d=addD(d,1))out.byDay[d]=0;
   people.forEach(p=>{ const pp={worked:0,brk:0,ot:0,cost:0,n:0,days:0}; const seen={}; for(let ws=wkStart(from);ws<=to;ws=addD(ws,7)){ const w=weekCalc(p,ws,pay); w.rows.forEach(r=>{ if(r.date<from||r.date>to)return; pp.worked+=r.worked; pp.brk+=r.brk; pp.ot+=r.prem; pp.n+=r.n; if(r.worked>0)pp.days++; out.byDay[r.date]+=r.worked; pp.cost+=(p.rate||0)*((r.reg+r.cw)/60) }) } out.byPerson[p.id]=pp; out.worked+=pp.worked; out.brk+=pp.brk; out.ot+=pp.ot; out.cost+=pp.cost; out.n+=pp.n });
   return out }
-function weekStatus(p,ws){ const es=S.entries.filter(e=>e.pid===p.id&&e.date>=ws&&e.date<=addD(ws,6)&&(U.loc==='all'||e.loc===U.loc)); if(!es.length)return 'none'; if(es.some(e=>e.st==='rejected'))return 'rejected'; if(es.every(e=>e.st==='approved'))return 'approved'; return 'pending' }
+function weekStatus(p,ws){ const es=S.entries.filter(e=>e.pid===p.id&&e.date>=ws&&e.date<=addD(ws,6)&&(U.loc==='all'||(e.loc||oneLoc())===U.loc)); if(!es.length)return 'none'; if(es.some(e=>e.st==='rejected'))return 'rejected'; if(es.every(e=>e.st==='approved'))return 'approved'; return 'pending' }
 function whoState(p){ const e=S.entries.find(x=>x.pid===p.id&&x.out==null&&x.src!=='hours'); if(!e)return {st:'out'}; return {st:e.bs!=null?'break':'in',e} }
 const stChip=s=>s==='in'?'<span class="chip st-in">IN</span>':s==='break'?'<span class="chip st-br">BREAK</span>':'<span class="chip st-out">OUT</span>';
 function closeStale(){ let ch=false; S.entries.forEach(e=>{ if(e.out==null&&e.src!=='hours'&&e.date<today()){ const p=P(e.pid); const pl=p&&planned(p,e.date); e.out=(pl&&pl.to)?Math.max(pl.to,e.in+1):e.in+480; if(e.bs!=null){e.brk=(e.brk||0)+Math.max(0,e.out-e.bs);e.bs=null} e.note=(e.note?e.note+' · ':'')+'Auto clock-out (forgot to clock out)'; ch=true } }); if(ch)save() }
 
 /* ----- clocking ----- */
-const defaultLoc=p=>{ const l=myLocs(p); return U.loc!=='all'?U.loc:(l[0]&&l[0].id)||'' };
+/* A business with one location: every clock-in belongs to it, whatever the person's profile says (2 Dec 2026).
+   Older clock-ins saved with no location are shown under it too, so nothing reads as "No location". */
+const oneLoc=()=>{ const a=(S.locations||[]).filter(l=>!l.archived); return a.length===1?a[0].id:'' };
+const defaultLoc=p=>{ const l=myLocs(p); return U.loc!=='all'?U.loc:(l[0]&&l[0].id)||oneLoc() };
 const actsFor=p=>S.activities.filter(a=>!a.archived&&(!a.assign||!a.assign.length||(p&&a.assign.includes(p.id))));
 const defaultAct=p=>{ const al=actsFor(p); const ok=id=>al.some(a=>a.id===id); if(p.act&&ok(p.act))return p.act; const d=p.g==='g2'?'a2':'a1'; if(ok(d))return d; return al.length===1?al[0].id:'' };
 function dist(a,b,c,d){ const R=6371000,t=x=>x*Math.PI/180; const dl=t(c-a),dn=t(d-b); const x=Math.sin(dl/2)**2+Math.cos(t(a))*Math.cos(t(c))*Math.sin(dn/2)**2; return 2*R*Math.asin(Math.sqrt(x)) }
@@ -2051,7 +2054,7 @@ I.tabsel=el=>{ U.t[el.dataset.key]=el.value; render() };
 A.scope=d=>{ U.scope=d.v; render() };
 const greet=()=>{ const h=new Date().getHours(); return h<12?'Good morning':h<18?'Good afternoon':'Good evening' };
 const sinceMs=e=>e.inAt||(pd(e.date).getTime()+e.in*60000);
-const lname=id=>(L(id)||{}).name||'—'; const aname=id=>(ACT(id)||{}).name||'—'; const pname=id=>(PRJ(id)||{}).name||'';
+const lname=id=>(L(id||oneLoc())||{}).name||'—'; const aname=id=>(ACT(id)||{}).name||'—'; const pname=id=>(PRJ(id)||{}).name||'';
 const previewBar=()=>S.ui.real&&S.ui.real!==S.ui.me?`<div class="alert info" style="margin-bottom:14px">${ic('eye')}<span>Previewing as <b>${esc(me().name)}</b> (${roleName(me().role)}).</span><span class="sp"></span><button class="btn sm" data-a="adminView">Admin view</button></div>`:'';
 
 /* ----- clock card ----- */
@@ -2193,7 +2196,7 @@ const notify=(to,text,kind)=>{ S.notifs.unshift({id:uid(),text,ts:Date.now(),rea
 const stTag=st=>({none:'<span class="mut">—</span>',pending:'<span class="chip amber">Pending</span>',approved:'<span class="chip green">Approved</span>',rejected:'<span class="chip red">Rejected</span>'}[st]||'');
 const canEditFor=(pid,st)=>{ const m=me(); if(isAdmin(m))return true; if(m.role==='manager'&&S.perms.mgrEditEntries&&managedBy(m).some(x=>x.id===pid))return true; return pid===m.id&&S.tt.ent.editOwn&&S.perms.memEditOwn&&st!=='approved' };
 const addablePeople=()=>by(S.people.filter(p=>!p.archived&&!p.noTrack&&canEditFor(p.id,'pending')),p=>p.name);
-const wkEntries=(pid,ws)=>S.entries.filter(e=>e.pid===pid&&e.date>=ws&&e.date<=addD(ws,6)&&(U.loc==='all'||e.loc===U.loc));
+const wkEntries=(pid,ws)=>S.entries.filter(e=>e.pid===pid&&e.date>=ws&&e.date<=addD(ws,6)&&(U.loc==='all'||(e.loc||oneLoc())===U.loc));
 
 const grpOrd=id=>{ const i=S.groups.findIndex(g=>g.id===id); return i<0?999:i };
 const grpSort=l=>l.slice().sort((a,b)=>grpOrd(a.g)-grpOrd(b.g)||String(a.name).localeCompare(String(b.name)));
@@ -2236,7 +2239,7 @@ A.tsMore=()=>{ const pay=!!U.t.payroll; openPanel({title:'More',small:true,nofoo
 A.tsExportGo=()=>{ closePanel(); A.tsExport() };
 A.tsToday=()=>{ U.t.tsw=null; U.t.tsd=null; render() };
 A.tsExport=()=>{ const view=cur('tsv','week'); const ws=U.t.tsw||wkStart(today()); const day=U.t.tsd||today(); const from=view==='week'?ws:day, to=view==='week'?addD(ws,6):day; const pay=!!U.t.payroll; const rows=[['Member','Group','Date','Clock in','Clock out','Break (min)','Hours','Location','Status','Note']];
-  tsList().forEach(p=>{ S.entries.filter(e=>e.pid===p.id&&e.date>=from&&e.date<=to&&(U.loc==='all'||e.loc===U.loc)).sort((a,b)=>a.date<b.date?-1:a.date>b.date?1:(a.in||0)-(b.in||0)).forEach(e=>{ const m=emin(e,p,pay); rows.push([p.name,(G(p.g)||{}).name||'',e.date,e.src==='hours'?'':fT(pay&&m.inR!=null?m.inR:e.in),e.src==='hours'?'':(e.out==null?'':fT(pay&&m.outR!=null?m.outR:e.out)),m.brk,fh(m.worked),lname(e.loc),e.st,e.note||'']) }) });
+  tsList().forEach(p=>{ S.entries.filter(e=>e.pid===p.id&&e.date>=from&&e.date<=to&&(U.loc==='all'||(e.loc||oneLoc())===U.loc)).sort((a,b)=>a.date<b.date?-1:a.date>b.date?1:(a.in||0)-(b.in||0)).forEach(e=>{ const m=emin(e,p,pay); rows.push([p.name,(G(p.g)||{}).name||'',e.date,e.src==='hours'?'':fT(pay&&m.inR!=null?m.inR:e.in),e.src==='hours'?'':(e.out==null?'':fT(pay&&m.outR!=null?m.outR:e.out)),m.brk,fh(m.worked),lname(e.loc),e.st,e.note||'']) }) });
   if(rows.length<2){toast('No time entries to export for this view.');return} previewCSV('timesheets-'+from+(to!==from?'-to-'+to:'')+'.csv',rows,'Timesheets') };
 
 /* ----- one day for one person ----- */
@@ -2809,7 +2812,7 @@ A.otpDel=d=>{ const o=(S.otPol||[]).find(x=>x.id===d.id); if(!o||o.def)return; a
 /* ===== insight A: dashboard, inbox, notifications, chat, profile ===== */
 const PAL=['#3f5fd0','#12874a','#d9822b','#8a4fd3','#c62a1f','#0e8fa3','#a5a02a','#d34f9c'];
 const ago=ts=>{ const m=Math.floor((Date.now()-ts)/60000); if(m<1)return 'Just now'; if(m<60)return m+' min ago'; const h=Math.floor(m/60); if(h<24)return h+' h ago'; const d=Math.floor(h/24); return d===1?'Yesterday':d<7?d+' days ago':fdate(ds(new Date(ts))) };
-function entriesIn(people,from,to){ const ids=new Set(people.map(p=>p.id)); return S.entries.filter(e=>ids.has(e.pid)&&e.date>=from&&e.date<=to&&(U.loc==='all'||e.loc===U.loc)) }
+function entriesIn(people,from,to){ const ids=new Set(people.map(p=>p.id)); return S.entries.filter(e=>ids.has(e.pid)&&e.date>=from&&e.date<=to&&(U.loc==='all'||(e.loc||oneLoc())===U.loc)) }
 function aggBy(ents,fn,pay){ const out={}; ents.forEach(e=>{ const p=P(e.pid); if(!p)return; const m=emin(e,p,!!pay); const k=fn(e,p); const o=out[k]=out[k]||{worked:0,cost:0,n:0}; o.worked+=m.worked; o.cost+=(p.rate||0)*m.worked/60; o.n++ }); return out }
 function shareList(obj,nameFn,empt){ const arr=Object.entries(obj).map(([k,v])=>({k,...v})).filter(x=>x.worked>0).sort((a,b)=>b.worked-a.worked).slice(0,6); const tot=sum(arr,x=>x.worked); if(!arr.length)return `<div class="empty"><b>${empt||'No hours yet'}</b></div>`;
   return arr.map((x,i)=>`<div style="padding:8px 16px"><div class="row" style="gap:8px"><span style="flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap"><i style="display:inline-block;width:9px;height:9px;border-radius:3px;background:${PAL[i%PAL.length]};margin-right:6px"></i>${esc(nameFn(x.k))}</span><b class="num">${fd(x.worked)}</b><span class="mut" style="width:38px;text-align:right">${Math.round(x.worked/tot*100)}%</span></div><div class="prog" style="margin-top:4px;height:6px"><i style="width:${x.worked/tot*100}%;background:${PAL[i%PAL.length]}"></i></div></div>`).join('') }
@@ -2822,7 +2825,7 @@ A.ddToday=()=>{ U.t.dd=null; render() };
 V.dash=()=>{ const r=dRange(); const ppl=team(); const rc=rangeCalc(ppl,r.from,r.to,false); const m=me(); const t=today(); const inRange=t>=r.from&&t<=r.to;
   let late=0; const lastD=r.to<t?r.to:t; for(let d=r.from;d<=lastD;d=addD(d,1))ppl.forEach(p=>{ if(dayCalc(p,d,false).late>5)late++ });
   let pend=0; for(let ws=wkStart(r.from);ws<=r.to;ws=addD(ws,7))pend+=ppl.filter(p=>weekStatus(p,ws)==='pending').length;
-  const ents=entriesIn(ppl,r.from,r.to); const acts=aggBy(ents,e=>e.act||'-'), prjs=aggBy(ents.filter(e=>e.proj),e=>e.proj), locs=aggBy(ents,e=>e.loc||'-');
+  const ents=entriesIn(ppl,r.from,r.to); const acts=aggBy(ents,e=>e.act||'-'), prjs=aggBy(ents.filter(e=>e.proj),e=>e.proj), locs=aggBy(ents,e=>e.loc||oneLoc()||'-');
   const ins=ppl.filter(p=>whoState(p).st==='in').length, brk=ppl.filter(p=>whoState(p).st==='break').length;
   const tiles=`<div class="stats"><div class="card stat"><small>Hours worked</small><b>${fd(rc.worked)}</b></div>${otOn()?`<div class="card stat"><small>Overtime <button class="lnk" data-a="otHide" style="float:right;font-size:12px;font-weight:600" aria-label="Hide overtime">Hide</button></small><b>${fd(rc.ot)}</b></div>`:''}${isAdmin(m)?`<div class="card stat"><small>Labour cost</small><b>${money(rc.cost)}</b></div>`:''}${inRange?`<div class="card stat"><small>Working now</small><b>${ins}${brk?` <span class="mut" style="font-size:14px;font-weight:600">+${brk} on break</span>`:''}</b></div>`:''}<div class="card stat"><small>Late arrivals</small><b>${late}</b></div><button class="card stat" style="text-align:left;cursor:pointer" data-a="go" data-k="timesheets"><small>Timesheets to approve</small><b>${pend}</b></button></div>`;
   const days=Object.keys(rc.byDay); const mx=Math.max(1,...days.map(d=>rc.byDay[d]));
@@ -2885,7 +2888,7 @@ V.reports=()=>{ const tab=cur('rp','time'); const nf=S.exports.length;
   return tabs('rp',[['time','Tracked time'],['att','Attendance insights'],['files','Exported files',nf||'']],'time')+(tab==='att'?rpAtt():tab==='files'?rpFiles():rpTime()) };
 function rpBar(extra){ const r=rpRange(); return `<div class="bar"><select data-i="rpp" aria-label="Period">${RP.map(([k,l])=>`<option value="${k}"${r.k===k?' selected':''}>${l}</option>`).join('')}</select>${r.k==='custom'?`<input type="date" name="a" value="${r.from}" data-i="rpd" aria-label="From"><input type="date" name="b" value="${r.to}" data-i="rpd" aria-label="To">`:`<span class="mut">${fdm(r.from)} – ${fdy(r.to)}</span>`}<span class="sp"></span>${scopeSeg()}${extra||''}</div>` }
 function rpTime(){ const r=rpRange(); const ents=rpEntries(); const g=cur('rpg','mem'); const ppl=rpPeople(); const showCost=isAdmin(me());
-  const keyFn={act:e=>e.act||'-',proj:e=>e.proj||'-',loc:e=>e.loc||'-',mem:e=>e.pid,day:e=>e.date}[g];
+  const keyFn={act:e=>e.act||'-',proj:e=>e.proj||'-',loc:e=>e.loc||oneLoc()||'-',mem:e=>e.pid,day:e=>e.date}[g];
   const nameFn={act:k=>k==='-'?'No activity':aname(k),proj:k=>k==='-'?'No project':pname(k),loc:k=>k==='-'?'No location':lname(k),mem:k=>(P(k)||{name:'?'}).name,day:k=>fdate(k)}[g];
   const agg=aggBy(ents,keyFn); let arr=Object.entries(agg).map(([k,v])=>({k,...v})); arr=g==='day'?arr.sort((a,b)=>a.k<b.k?-1:1):arr.sort((a,b)=>b.worked-a.worked); const tot=sum(arr,x=>x.worked); const cost=sum(arr,x=>x.cost);
   const noFilter=!(rpF().act||rpF().proj||rpF().loc); const rc=noFilter?rangeCalc(ppl,r.from,r.to,false):null;
@@ -4122,7 +4125,7 @@ function qrEnsureCodes(){ const m=me(); if(!m||!isAdmin(m))return; let ch=false;
    A tablet left open all day never reloads the page, so it kept running an old copy of the app
    (the kiosk refused fresh QR codes because it still used the first version's timing).
    The app now checks a small version file and reloads itself when nobody is in the middle of something. */
-const BUILD='a23af8f2e777';
+const BUILD='52ddcbacc27c';
 let updNew=false, updAt=0;
 function updBusy(){ const a=document.activeElement; if(a&&/INPUT|SELECT|TEXTAREA/.test(a.tagName))return true; if(PN||$('#mdl-root .mdl'))return true; if(U.kiosk&&U.kq)return true; if(typeof SYNC!=='undefined'&&(SYNC.busy||SYNC.dirty))return true; return false }
 function updGo(){ try{ sessionStorage.setItem('pv-upd',String(Date.now())) }catch(e){} location.reload() }

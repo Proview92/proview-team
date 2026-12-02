@@ -6,7 +6,7 @@ I.tabsel=el=>{ U.t[el.dataset.key]=el.value; render() };
 A.scope=d=>{ U.scope=d.v; render() };
 const greet=()=>{ const h=new Date().getHours(); return h<12?'Good morning':h<18?'Good afternoon':'Good evening' };
 const sinceMs=e=>e.inAt||(pd(e.date).getTime()+e.in*60000);
-const lname=id=>(L(id)||{}).name||'—'; const aname=id=>(ACT(id)||{}).name||'—'; const pname=id=>(PRJ(id)||{}).name||'';
+const lname=id=>(L(id||oneLoc())||{}).name||'—'; const aname=id=>(ACT(id)||{}).name||'—'; const pname=id=>(PRJ(id)||{}).name||'';
 const previewBar=()=>S.ui.real&&S.ui.real!==S.ui.me?`<div class="alert info" style="margin-bottom:14px">${ic('eye')}<span>Previewing as <b>${esc(me().name)}</b> (${roleName(me().role)}).</span><span class="sp"></span><button class="btn sm" data-a="adminView">Admin view</button></div>`:'';
 
 /* ----- clock card ----- */

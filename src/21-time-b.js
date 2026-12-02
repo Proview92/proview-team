@@ -3,7 +3,7 @@ const notify=(to,text,kind)=>{ S.notifs.unshift({id:uid(),text,ts:Date.now(),rea
 const stTag=st=>({none:'<span class="mut">—</span>',pending:'<span class="chip amber">Pending</span>',approved:'<span class="chip green">Approved</span>',rejected:'<span class="chip red">Rejected</span>'}[st]||'');
 const canEditFor=(pid,st)=>{ const m=me(); if(isAdmin(m))return true; if(m.role==='manager'&&S.perms.mgrEditEntries&&managedBy(m).some(x=>x.id===pid))return true; return pid===m.id&&S.tt.ent.editOwn&&S.perms.memEditOwn&&st!=='approved' };
 const addablePeople=()=>by(S.people.filter(p=>!p.archived&&!p.noTrack&&canEditFor(p.id,'pending')),p=>p.name);
-const wkEntries=(pid,ws)=>S.entries.filter(e=>e.pid===pid&&e.date>=ws&&e.date<=addD(ws,6)&&(U.loc==='all'||e.loc===U.loc));
+const wkEntries=(pid,ws)=>S.entries.filter(e=>e.pid===pid&&e.date>=ws&&e.date<=addD(ws,6)&&(U.loc==='all'||(e.loc||oneLoc())===U.loc));
 
 const grpOrd=id=>{ const i=S.groups.findIndex(g=>g.id===id); return i<0?999:i };
 const grpSort=l=>l.slice().sort((a,b)=>grpOrd(a.g)-grpOrd(b.g)||String(a.name).localeCompare(String(b.name)));
@@ -46,7 +46,7 @@ A.tsMore=()=>{ const pay=!!U.t.payroll; openPanel({title:'More',small:true,nofoo
 A.tsExportGo=()=>{ closePanel(); A.tsExport() };
 A.tsToday=()=>{ U.t.tsw=null; U.t.tsd=null; render() };
 A.tsExport=()=>{ const view=cur('tsv','week'); const ws=U.t.tsw||wkStart(today()); const day=U.t.tsd||today(); const from=view==='week'?ws:day, to=view==='week'?addD(ws,6):day; const pay=!!U.t.payroll; const rows=[['Member','Group','Date','Clock in','Clock out','Break (min)','Hours','Location','Status','Note']];
-  tsList().forEach(p=>{ S.entries.filter(e=>e.pid===p.id&&e.date>=from&&e.date<=to&&(U.loc==='all'||e.loc===U.loc)).sort((a,b)=>a.date<b.date?-1:a.date>b.date?1:(a.in||0)-(b.in||0)).forEach(e=>{ const m=emin(e,p,pay); rows.push([p.name,(G(p.g)||{}).name||'',e.date,e.src==='hours'?'':fT(pay&&m.inR!=null?m.inR:e.in),e.src==='hours'?'':(e.out==null?'':fT(pay&&m.outR!=null?m.outR:e.out)),m.brk,fh(m.worked),lname(e.loc),e.st,e.note||'']) }) });
+  tsList().forEach(p=>{ S.entries.filter(e=>e.pid===p.id&&e.date>=from&&e.date<=to&&(U.loc==='all'||(e.loc||oneLoc())===U.loc)).sort((a,b)=>a.date<b.date?-1:a.date>b.date?1:(a.in||0)-(b.in||0)).forEach(e=>{ const m=emin(e,p,pay); rows.push([p.name,(G(p.g)||{}).name||'',e.date,e.src==='hours'?'':fT(pay&&m.inR!=null?m.inR:e.in),e.src==='hours'?'':(e.out==null?'':fT(pay&&m.outR!=null?m.outR:e.out)),m.brk,fh(m.worked),lname(e.loc),e.st,e.note||'']) }) });
   if(rows.length<2){toast('No time entries to export for this view.');return} previewCSV('timesheets-'+from+(to!==from?'-to-'+to:'')+'.csv',rows,'Timesheets') };
 
 /* ----- one day for one person ----- */

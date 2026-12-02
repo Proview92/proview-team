@@ -33,7 +33,7 @@ function emin(e,p,pay){ // one entry -> minutes
   const rs=rotaStart(p.id,e.date); const late=rs!=null?Math.max(0,e.in-rs):(pl&&pl.from!=null)?Math.max(0,e.in-pl.from):0;
   return {gross,brk,worked:Math.max(0,b-a-brk),inR:a,outR:b,open,late}
 }
-const entFilter=(pid,d)=>S.entries.filter(e=>e.pid===pid&&e.date===d&&(U.loc==='all'||e.loc===U.loc));
+const entFilter=(pid,d)=>S.entries.filter(e=>e.pid===pid&&e.date===d&&(U.loc==='all'||(e.loc||oneLoc())===U.loc));
 function dayCalc(p,d,pay){ const es=entFilter(p.id,d); let worked=0,brk=0,open=false,late=0,first=null,last=null,fin=1e9; es.forEach(e=>{const m=emin(e,p,pay); worked+=m.worked; brk+=m.brk; if(m.open)open=true; if(!m.hours&&m.inR!=null&&m.inR<fin){ fin=m.inR; late=m.late } if(!m.hours){ if(first==null||m.inR<first)first=m.inR; if(last==null||m.outR>last)last=m.outR }}); return {worked,brk,n:es.length,open,late,es,first,last} }
 function otFor(p,sc){ const m=otMode(); if(m==='off')return OT_OFF; if(m==='rules')return (sc&&sc.ot)||defOT(); const o=otPolOf(p), w=o.weekly||{}, h=Number(p.contract)||0; const weekly=w.mode==='contract'?{on:h>0,h,m:w.m||1.5}:w.mode==='hours'?{on:true,h:w.h||40,m:w.m||1.5}:{on:false,h:40,m:1.5}; return {daily:o.daily||OT_OFF.daily,dbl:o.dbl||OT_OFF.dbl,weekly,rest:o.rest||OT_OFF.rest,ph:o.ph||OT_OFF.ph,eve:o.eve||{on:false,from:'20:00',m:2}} }
 function eveMin(r,from){ let t=0; (r.es||[]).forEach(e=>{ if(e.src==='hours')return; const a=e.in; let b=e.out==null?nowFor(e):e.out; if(b<a)b+=1440; t+=Math.max(0,b-Math.max(a,from)) }); return t }
@@ -55,13 +55,16 @@ function rangeCalc(people,from,to,pay){ // totals for a date range across people
   for(let d=from;d<=to;d=addD(d,1))out.byDay[d]=0;
   people.forEach(p=>{ const pp={worked:0,brk:0,ot:0,cost:0,n:0,days:0}; const seen={}; for(let ws=wkStart(from);ws<=to;ws=addD(ws,7)){ const w=weekCalc(p,ws,pay); w.rows.forEach(r=>{ if(r.date<from||r.date>to)return; pp.worked+=r.worked; pp.brk+=r.brk; pp.ot+=r.prem; pp.n+=r.n; if(r.worked>0)pp.days++; out.byDay[r.date]+=r.worked; pp.cost+=(p.rate||0)*((r.reg+r.cw)/60) }) } out.byPerson[p.id]=pp; out.worked+=pp.worked; out.brk+=pp.brk; out.ot+=pp.ot; out.cost+=pp.cost; out.n+=pp.n });
   return out }
-function weekStatus(p,ws){ const es=S.entries.filter(e=>e.pid===p.id&&e.date>=ws&&e.date<=addD(ws,6)&&(U.loc==='all'||e.loc===U.loc)); if(!es.length)return 'none'; if(es.some(e=>e.st==='rejected'))return 'rejected'; if(es.every(e=>e.st==='approved'))return 'approved'; return 'pending' }
+function weekStatus(p,ws){ const es=S.entries.filter(e=>e.pid===p.id&&e.date>=ws&&e.date<=addD(ws,6)&&(U.loc==='all'||(e.loc||oneLoc())===U.loc)); if(!es.length)return 'none'; if(es.some(e=>e.st==='rejected'))return 'rejected'; if(es.every(e=>e.st==='approved'))return 'approved'; return 'pending' }
 function whoState(p){ const e=S.entries.find(x=>x.pid===p.id&&x.out==null&&x.src!=='hours'); if(!e)return {st:'out'}; return {st:e.bs!=null?'break':'in',e} }
 const stChip=s=>s==='in'?'<span class="chip st-in">IN</span>':s==='break'?'<span class="chip st-br">BREAK</span>':'<span class="chip st-out">OUT</span>';
 function closeStale(){ let ch=false; S.entries.forEach(e=>{ if(e.out==null&&e.src!=='hours'&&e.date<today()){ const p=P(e.pid); const pl=p&&planned(p,e.date); e.out=(pl&&pl.to)?Math.max(pl.to,e.in+1):e.in+480; if(e.bs!=null){e.brk=(e.brk||0)+Math.max(0,e.out-e.bs);e.bs=null} e.note=(e.note?e.note+' · ':'')+'Auto clock-out (forgot to clock out)'; ch=true } }); if(ch)save() }
 
 /* ----- clocking ----- */
-const defaultLoc=p=>{ const l=myLocs(p); return U.loc!=='all'?U.loc:(l[0]&&l[0].id)||'' };
+/* A business with one location: every clock-in belongs to it, whatever the person's profile says (2 Dec 2026).
+   Older clock-ins saved with no location are shown under it too, so nothing reads as "No location". */
+const oneLoc=()=>{ const a=(S.locations||[]).filter(l=>!l.archived); return a.length===1?a[0].id:'' };
+const defaultLoc=p=>{ const l=myLocs(p); return U.loc!=='all'?U.loc:(l[0]&&l[0].id)||oneLoc() };
 const actsFor=p=>S.activities.filter(a=>!a.archived&&(!a.assign||!a.assign.length||(p&&a.assign.includes(p.id))));
 const defaultAct=p=>{ const al=actsFor(p); const ok=id=>al.some(a=>a.id===id); if(p.act&&ok(p.act))return p.act; const d=p.g==='g2'?'a2':'a1'; if(ok(d))return d; return al.length===1?al[0].id:'' };
 function dist(a,b,c,d){ const R=6371000,t=x=>x*Math.PI/180; const dl=t(c-a),dn=t(d-b); const x=Math.sin(dl/2)**2+Math.cos(t(a))*Math.cos(t(c))*Math.sin(dn/2)**2; return 2*R*Math.asin(Math.sqrt(x)) }

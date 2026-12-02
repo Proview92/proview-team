@@ -20,7 +20,7 @@ V.reports=()=>{ const tab=cur('rp','time'); const nf=S.exports.length;
   return tabs('rp',[['time','Tracked time'],['att','Attendance insights'],['files','Exported files',nf||'']],'time')+(tab==='att'?rpAtt():tab==='files'?rpFiles():rpTime()) };
 function rpBar(extra){ const r=rpRange(); return `<div class="bar"><select data-i="rpp" aria-label="Period">${RP.map(([k,l])=>`<option value="${k}"${r.k===k?' selected':''}>${l}</option>`).join('')}</select>${r.k==='custom'?`<input type="date" name="a" value="${r.from}" data-i="rpd" aria-label="From"><input type="date" name="b" value="${r.to}" data-i="rpd" aria-label="To">`:`<span class="mut">${fdm(r.from)} – ${fdy(r.to)}</span>`}<span class="sp"></span>${scopeSeg()}${extra||''}</div>` }
 function rpTime(){ const r=rpRange(); const ents=rpEntries(); const g=cur('rpg','mem'); const ppl=rpPeople(); const showCost=isAdmin(me());
-  const keyFn={act:e=>e.act||'-',proj:e=>e.proj||'-',loc:e=>e.loc||'-',mem:e=>e.pid,day:e=>e.date}[g];
+  const keyFn={act:e=>e.act||'-',proj:e=>e.proj||'-',loc:e=>e.loc||oneLoc()||'-',mem:e=>e.pid,day:e=>e.date}[g];
   const nameFn={act:k=>k==='-'?'No activity':aname(k),proj:k=>k==='-'?'No project':pname(k),loc:k=>k==='-'?'No location':lname(k),mem:k=>(P(k)||{name:'?'}).name,day:k=>fdate(k)}[g];
   const agg=aggBy(ents,keyFn); let arr=Object.entries(agg).map(([k,v])=>({k,...v})); arr=g==='day'?arr.sort((a,b)=>a.k<b.k?-1:1):arr.sort((a,b)=>b.worked-a.worked); const tot=sum(arr,x=>x.worked); const cost=sum(arr,x=>x.cost);
   const noFilter=!(rpF().act||rpF().proj||rpF().loc); const rc=noFilter?rangeCalc(ppl,r.from,r.to,false):null;
