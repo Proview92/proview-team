@@ -1,5 +1,5 @@
 /* ===== admin pages A: hub, get started, company, people, users, payslips ===== */
-const tabs=(key,items,def)=>{ const cur=U.t[key]||def||items[0][0]; return `<div class="tabs" role="tablist">${items.map(([k,l,c])=>`<button role="tab" aria-selected="${cur===k}" class="${cur===k?'on':''}" data-a="tab" data-key="${key}" data-v="${k}">${l}${c!=null?`<small>${c}</small>`:''}</button>`).join('')}</div>` };
+const tabs=(key,items,def)=>{ const cur=U.t[key]||def||items[0][0]; return `<div class="tabs" role="tablist">${items.map(([k,l,c])=>`<button role="tab" aria-selected="${cur===k}" class="${cur===k?'on':''}" data-a="tab" data-key="${key}" data-v="${k}">${l}${c!=null&&c!==''?`<small>${c}</small>`:''}</button>`).join('')}</div>` };
 const segs=(key,items,def)=>{ const cur=U.t[key]||def||items[0][0]; return `<div class="seg" role="tablist">${items.map(([k,l])=>`<button class="${cur===k?'on':''}" data-a="tab" data-key="${key}" data-v="${k}">${l}</button>`).join('')}</div>` };
 A.tab=d=>{ U.t[d.key]=d.v; render() };
 const cur=(key,def)=>U.t[key]||def;

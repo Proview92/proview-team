@@ -63,10 +63,10 @@ const mgrLeave=()=>{ const m=me(); return isAdmin(m)||(m.role==='manager'&&feat(
 const lvPeople=()=>mgrLeave()?by(team({scope:'org'}),p=>p.name):[me()];
 function lvVisible(){ const ids=new Set(lvPeople().map(p=>p.id)); return S.leave.filter(l=>ids.has(l.pid)) }
 function lvBadge(){ if(!mgrLeave())return ''; const n=lvVisible().filter(l=>l.st==='pending').length; return n?String(n):'' }
-V.timeoff=()=>{ const mg=mgrLeave(); const tab=cur('lv','cal'); const pend=lvVisible().filter(l=>l.st==='pending').length;
+V.timeoff=()=>{ const mg=mgrLeave(); const tab=cur('lv','cal'); const t0=today(); const avPend=mg&&typeof avList==='function'?(()=>{ const ids=new Set(lvPeople().map(p=>p.id)); return avList().filter(a=>ids.has(a.pid)&&a.date>=t0&&a.st==='pending').length })():0; const pend=lvVisible().filter(l=>l.st==='pending').length+avPend;
   const head=`<div class="bar"><span class="sp"></span>${mg?`<button class="btn" data-a="daysOffOpen">${ic('cal')}Days off for the week</button>`:''}${isMgr(me())?'':`<button class="btn" data-a="avOpen">${ic('mic')}Inform manager</button>`}<button class="btn pri" data-a="lvAdd" data-d="">${ic('plus')}${mg?'Add time off':'Request time off'}</button></div>`;
   const ban=mg&&pend&&tab!=='over'?`<div class="alert warn" style="margin-bottom:12px">${ic("info")}<span><b>${plural(pend,"request")}</b> waiting for your answer.</span><span class="sp"></span><button class="btn sm" data-a="lvPending">Review</button></div>`:'';
-  let body=tab==='cal'?lvCal():tab==='over'?lvOver()+avCard(today(),'','Availability notes'):lvBal();
+  let body=tab==='cal'?lvCal():tab==='over'?lvOver()+(()=>{ /* the notes follow the same filter as the requests above them (3 Dec 2026: answered notes stayed under Pending) */ const f=cur('lvf',mg?'pending':'up'); return f==='pending'?avCard(t0,'','Availability notes waiting',null,a=>a.st==='pending'):f==='up'?avCard(t0,'','Availability notes',null,a=>a.st!=='declined'&&a.st!=='pending'):f==='past'?avCard(addD(t0,-90),addD(t0,-1),'Availability notes'):avCard(addD(t0,-90),'','Availability notes') })():lvBal();
   return tabs('lv',[['cal','Calendar'],['over','Overview',pend||''],['bal','Leave balance']],'cal')+head+ban+body };
 A.lvPending=()=>{ U.t.lv='over'; U.t.lvf='pending'; render() };
 function lvCal(){ const first=U.t.lm||today().slice(0,8)+'01'; const ps=lvPeople(); const ids=new Set(ps.map(p=>p.id)); const mo=first.slice(0,7);
