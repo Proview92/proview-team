@@ -135,7 +135,7 @@ function aiPrev(r){ if(/month/.test(r.label||'')){ const d=pd(r.from), f=ds(new 
 function aiBrief(r,ppl){
   const t=today(), ids=new Set(ppl.map(p=>p.id)), m=me(); let h=`<b>Summary: ${esc(r.label)}</b><ul class="brf">`;
   /* one clean row per point: the figure or label in bold, an amber mark on the ones that need a look (30 Nov 2026) */
-  const li=x=>{ const warn=/Not clocked in|late today|waiting|not done|missing clock-out|nobody assigned|still draft|no clock-in/i.test(x); x=x.replace(/\.$/,''); let m2;
+  const li=x=>{ const warn=/Not clocked in|late today|waiting|not done|missing clock-out|nobody assigned|still draft|no clock-in|^(Damaged|Missing|Returned|Wrong item): /i.test(x); x=x.replace(/\.$/,''); let m2;
     if((m2=x.match(/^([A-Za-z][^:<]{2,26}): (.+)$/)))x=`<b>${m2[1]}</b><span>${m2[2]}</span>`;
     else if((m2=x.match(/^((?:\d+h(?: \d+m)?|\d+ ?min|\d+)) (.+)$/)))x=`<b>${m2[1]}</b> ${m2[2]}`;
     h+=`<li${warn?' class="w"':''}>${x}</li>` }, adm=isAdmin(m);
@@ -156,12 +156,15 @@ function aiBrief(r,ppl){
     li(tot('late')?`${plural(tot('late'),'late arrival')} (${tot('latemin')} min in total).`:'Nobody was late.'); if(tot('noshow'))li(`${plural(tot('noshow'),'shift')} with no clock-in.`);
     const rc=rangeCalc(ppl,r.from,r.to<t?r.to:t,false); const dd=aiDays(r.from,r.to).filter(d=>d<=t).map(d=>[d,rc.byDay[d]||0]).filter(x=>x[1]>0); if(dd.length>1){ const hi=dd.slice().sort((x,y)=>y[1]-x[1])[0]; li(`Busiest day: ${fdate(hi[0])} (${fd(hi[1])}).`) }
     const top=ppl.map(p=>({p,w:v[p.id].worked})).sort((x,y)=>y.w-x.w)[0]; if(top&&top.w)li(`Most hours: ${esc(aiFirst(top.p))} (${fd(top.w)}).`) }
-  const pend=ppl.filter(p=>weekStatus(p,wkStart(t))==='pending'||weekStatus(p,addD(wkStart(t),-7))==='pending').length; if(pend)li(`${plural(pend,'timesheet')} waiting for approval.`);
-  const lp=S.leave.filter(x=>x.st==='pending'&&ids.has(x.pid)).length; if(lp)li(`${plural(lp,'time off request')} waiting.`);
+  const pend=ppl.filter(p=>weekStatus(p,wkStart(t))==='pending'||weekStatus(p,addD(wkStart(t),-7))==='pending').length; if(pend&&r.to>=t)li(`${plural(pend,'timesheet')} waiting for approval.`);
+  const lp=S.leave.filter(x=>x.st==='pending'&&ids.has(x.pid)).length; if(lp&&r.to>=t)li(`${plural(lp,'time off request')} waiting.`);
   /* delivery credits are chased against statements, not daily: one reminder on the first day of the week only (3 Dec 2026) */
   try{ if(r.from===t&&r.to===t&&wkStart(t)===t&&typeof dvCanManage==='function'&&dvCanManage()){ const dw=(S.deliv||[]).filter(x=>!x.got); if(dw.length){ const sups=[...new Set(dw.map(x=>x.sup||'No supplier'))]; li(`${plural(dw.length,'delivery credit')} still waiting: ${esc(sups.slice(0,4).join(', '))}${sups.length>4?' and more':''} (weekly reminder)`) } } }catch(e){}
-  const op2=S.shifts.filter(x=>!x.pid&&x.date>=t&&x.date<=addD(t,13)).length; if(op2&&r.from<=t)li(`${plural(op2,'shift')} in the next two weeks ${op2===1?'has':'have'} nobody assigned yet (fill them on the Rota).`);
-  const mo=S.entries.filter(e=>ids.has(e.pid)&&e.out==null&&e.src!=='hours'&&e.date<t).length; if(mo)li(`${plural(mo,'missing clock-out')}.`);
+  /* a delivery problem shows in the briefing for the day it was noted, and only that day (3 Dec 2026) */
+  try{ if(r.from===r.to&&r.from<=t&&typeof dvCanManage==='function'&&dvCanManage()){ const dd=(S.deliv||[]).filter(x=>x.d===r.from); dd.slice(0,5).forEach(x=>li(`${dvKind(x.kind)}: ${esc(x.item||'Item')}${x.qty?', '+esc(x.qty):''} (${esc(x.sup||'no supplier')})`)); if(dd.length>5)li(`${dd.length-5} more delivery problems that day`) } }catch(e){}
+  if(r.from===r.to&&r.from<t){ const tk2=tasksOn(r.from).filter(x=>taskState(x,r.from)!=='done').length; if(tk2)li(`${plural(tk2,'task')} not done that day.`) }
+  const op2=S.shifts.filter(x=>!x.pid&&x.date>=t&&x.date<=addD(t,13)).length; if(op2&&r.from<=t&&r.to>=t)li(`${plural(op2,'shift')} in the next two weeks ${op2===1?'has':'have'} nobody assigned yet (fill them on the Rota).`);
+  const mo=S.entries.filter(e=>ids.has(e.pid)&&e.out==null&&e.src!=='hours'&&e.date<t).length; if(mo&&r.to>=t)li(`${plural(mo,'missing clock-out')}.`);
   const tk=tasksOn(t).filter(x=>taskState(x,t)!=='done').length; if(r.from<=t&&t<=r.to&&tk)li(`${plural(tk,'task')} not done today.`);
   return h+'</ul>' }
 

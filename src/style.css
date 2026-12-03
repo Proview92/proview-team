@@ -1006,3 +1006,6 @@ html,body{overflow-x:hidden}.content .tw{max-width:100%;overscroll-behavior-x:co
 
 /* Deliveries: supplier heading inside a card */
 .dv-sh{display:flex;align-items:center;gap:8px;padding:10px 14px;border-top:1px solid var(--line);background:var(--bg2,rgba(127,127,127,.08));font-size:15px}.dv-card .hd .dn{margin-left:auto}
+
+/* Briefing: day arrows */
+.brfnav{display:flex;align-items:center;gap:8px;margin:0 0 6px}.brfnav b{flex:1;text-align:center;font-size:16px}.brfnav .btn[disabled]{opacity:.35}

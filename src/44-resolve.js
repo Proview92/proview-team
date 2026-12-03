@@ -30,13 +30,18 @@ A.resPub=d=>{ U.t.rw=d.ws; go('rota'); setTimeout(()=>A.rotaPublish(),50) };
 A.resApproveAll=()=>{ const o=resolveItems(); let n=0; o.wk.forEach(({p,ws})=>{ const r=setWeekSt(p.id,ws,'approved'); if(r.done){ n++; notify(p.id,'Your timesheet for the week of '+fdm(ws)+' was approved','time') } }); commit(); toast('Approved '+plural(n,'timesheet')) };
 
 /* ----- Today's briefing on the Dashboard ----- */
-function briefBody(){ const t=today(); let body=aiBrief(aiRange(t,t,'today'),team()).replace(/^<b>[^<]*<\/b>/,''); const n=resolveCount(); return body+`<div class="row" style="margin-top:12px;gap:8px;flex-wrap:wrap">${n?`<button class="btn sm pri" data-a="brfGo" data-k="resolve">To resolve (${n})</button>`:'<span class="chip green">Nothing to resolve</span>'}<button class="btn sm" data-a="brfGo" data-k="ai">Ask Proview AI</button></div><div class="row" style="margin-top:8px;gap:8px;flex-wrap:wrap"><button class="btn sm" data-a="pclose">Close</button><button class="btn sm ghost" data-a="brfHide">Hide this card</button></div>` }
+/* the briefing can step back to earlier days, for when yesterday's was missed (3 Dec 2026) */
+function briefBody(){ const t=today(); const d=(U.brfD&&U.brfD<t)?U.brfD:t; const past=d<t; let body=aiBrief(aiRange(d,d,past?fdate(d):'today'),team()).replace(/^<b>[^<]*<\/b>/,''); const n=past?0:resolveCount();
+  const nav=`<div class="brfnav"><button class="btn sm" data-a="brfDay" data-n="-1" aria-label="Day before">${ic('chl')}</button><b>${past?(d===addD(t,-1)?'Yesterday, ':'')+fdate(d):'Today, '+fdate(d)}</b><button class="btn sm" data-a="brfDay" data-n="1" aria-label="Day after"${past?'':' disabled'}>${ic('chr')}</button>${past?`<button class="btn sm" data-a="brfDay" data-n="0">Today</button>`:''}</div>`;
+  if(past)return nav+body+`<div class="row" style="margin-top:12px;gap:8px;flex-wrap:wrap"><button class="btn sm" data-a="pclose">Close</button></div>`;
+  return nav+body+`<div class="row" style="margin-top:12px;gap:8px;flex-wrap:wrap">${n?`<button class="btn sm pri" data-a="brfGo" data-k="resolve">To resolve (${n})</button>`:'<span class="chip green">Nothing to resolve</span>'}<button class="btn sm" data-a="brfGo" data-k="ai">Ask Proview AI</button></div><div class="row" style="margin-top:8px;gap:8px;flex-wrap:wrap"><button class="btn sm" data-a="pclose">Close</button><button class="btn sm ghost" data-a="brfHide">Hide this card</button></div>` }
 function brfHidden(){ try{return localStorage.getItem(KEY+'-nobrf')==='1'}catch(e){return false} }
 A.brfShow=()=>{ try{localStorage.setItem(KEY+'-nobrf',brfHidden()?'0':'1')}catch(e){} render() };
 A.brfHide=()=>{ try{localStorage.setItem(KEY+'-nobrf','1')}catch(e){} closePanel(); render(); toast("Briefing card hidden. Bring it back in Settings, under Appearance.") };
 function briefCard(){ const m=me(); if(!isTop(m)||brfHidden())return ''; const n=resolveCount();
   return `<button type="button" class="card brfbar" data-a="brfOpen" aria-label="Open today's briefing"><span class="brfic">${ic('spark')}</span><b>Today's briefing</b><span class="mut" style="flex:1;text-align:left">${fdl(today())}</span>${n?`<span class="chip red">${n} to resolve</span>`:'<span class="chip green">All clear</span>'}<span class="btn sm">Open</span></button>` }
-A.brfOpen=()=>openPanel({title:"Today's briefing",nofoot:true,body:`<div class="brfpop">${briefBody()}</div>`});
+A.brfOpen=()=>{ U.brfD=''; openPanel({title:"Daily briefing",nofoot:true,body:`<div class="brfpop">${briefBody()}</div>`}) };
+A.brfDay=d=>{ const t=today(), n=+d.n; const cur=(U.brfD&&U.brfD<t)?U.brfD:t; let nd=n===0?t:addD(cur,n); if(nd>t)nd=t; if(nd<addD(t,-60))nd=addD(t,-60); U.brfD=nd===t?'':nd; const e=document.querySelector('#pnl-root .brfpop'); if(e)e.innerHTML=briefBody(); else A.brfOpen() };
 A.brfGo=d=>{ closePanel(); go(d.k) };
 A.brfTog=()=>{ S.ui.brfH=!S.ui.brfH; save(); render() };
 { const _v44=V.dash; V.dash=()=>withBanner(_v44(),briefCard()) }
