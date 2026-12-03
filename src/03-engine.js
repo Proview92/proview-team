@@ -11,6 +11,9 @@ function isRest(p,d){ const sc=sched(p); const c=sc&&sc.days[dow(d)]; return !(c
 function calOf(p){ return S.calendars.find(c=>c.members!=='all'&&(c.members||[]).includes(p.id))||S.calendars.find(c=>c.def)||S.calendars[0] }
 function holName(d,p){ const c=calOf(p); const h=c&&c.dates.find(x=>x.d===d); return h?h.n:'' }
 function leaveOn(pid,d,any){ return S.leave.find(l=>l.pid===pid&&(l.st==='approved'||(any&&l.st==='pending'))&&d>=l.from&&d<=l.to) }
+/* The type a time off request starts on: the one the operator marked, otherwise unpaid leave, otherwise the first (3 Dec 2026).
+   Nobody gets paid leave by accident just because it was first in the list. */
+function lvDefPol(){ const l=S.policies.filter(p=>!p.archived); return l.find(p=>p.id===(S.tt||{}).lvDef)||l.find(p=>!p.paid&&/unpaid/i.test(p.name))||l.find(p=>!p.paid)||l[0] }
 function leaveDays(pid,from,to,half,polId){ const p=P(pid), pol=S.policies.find(x=>x.id===polId)||{}; let n=0; for(let d=from;d<=to;d=addD(d,1)){ if(pol.exclNon!==false&&isRest(p,d))continue; if(pol.exclHol&&holName(d,p))continue; n++ } if(half&&n>0)n=n-0.5; return n }
 function holEarned(pid,polId,yr){ const p=P(pid), po=S.policies.find(x=>x.id===polId)||{}; const es=S.entries.filter(e=>e.pid===pid&&e.out!=null||e.pid===pid&&e.src==='hours').filter(e=>e.date.slice(0,4)===String(yr)); let mins=0; const days=new Set(); es.forEach(e=>{ const m=emin(e,p,false); mins+=m.worked||0; if(m.worked>0)days.add(e.date) });
   const worked=mins/60, earned=worked*(po.pct||12.07)/100, avg=days.size?worked/days.size:6; const takenD=leaveUsed(pid,polId,yr), takenH=takenD*avg; return {worked,earned,avg,takenD,takenH,leftH:earned-takenH,leftD:avg?(earned-takenH)/avg:0} }
