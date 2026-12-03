@@ -1003,3 +1003,6 @@ html,body{overflow-x:hidden}.content .tw{max-width:100%;overscroll-behavior-x:co
 
 /* Who's in/out: the line under a name wraps instead of running under the buttons */
 .nowc .who{min-width:0}.nowc .who>div{min-width:0}.nowc .who small{white-space:normal;display:block}
+
+/* Deliveries: supplier heading inside a card */
+.dv-sh{display:flex;align-items:center;gap:8px;padding:10px 14px;border-top:1px solid var(--line);background:var(--bg2,rgba(127,127,127,.08));font-size:15px}.dv-card .hd .dn{margin-left:auto}

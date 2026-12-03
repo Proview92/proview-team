@@ -158,7 +158,8 @@ function aiBrief(r,ppl){
     const top=ppl.map(p=>({p,w:v[p.id].worked})).sort((x,y)=>y.w-x.w)[0]; if(top&&top.w)li(`Most hours: ${esc(aiFirst(top.p))} (${fd(top.w)}).`) }
   const pend=ppl.filter(p=>weekStatus(p,wkStart(t))==='pending'||weekStatus(p,addD(wkStart(t),-7))==='pending').length; if(pend)li(`${plural(pend,'timesheet')} waiting for approval.`);
   const lp=S.leave.filter(x=>x.st==='pending'&&ids.has(x.pid)).length; if(lp)li(`${plural(lp,'time off request')} waiting.`);
-  try{ const dvn=(typeof dvCanManage==='function'&&dvCanManage())?(S.deliv||[]).filter(x=>!x.got).length:0; if(dvn)li(`${plural(dvn,'delivery problem')} waiting for credit.`) }catch(e){}
+  /* delivery credits are chased against statements, not daily: one reminder on the first day of the week only (3 Dec 2026) */
+  try{ if(r.from===t&&r.to===t&&wkStart(t)===t&&typeof dvCanManage==='function'&&dvCanManage()){ const dw=(S.deliv||[]).filter(x=>!x.got); if(dw.length){ const sups=[...new Set(dw.map(x=>x.sup||'No supplier'))]; li(`${plural(dw.length,'delivery credit')} still waiting: ${esc(sups.slice(0,4).join(', '))}${sups.length>4?' and more':''} (weekly reminder)`) } } }catch(e){}
   const op2=S.shifts.filter(x=>!x.pid&&x.date>=t&&x.date<=addD(t,13)).length; if(op2&&r.from<=t)li(`${plural(op2,'shift')} in the next two weeks ${op2===1?'has':'have'} nobody assigned yet (fill them on the Rota).`);
   const mo=S.entries.filter(e=>ids.has(e.pid)&&e.out==null&&e.src!=='hours'&&e.date<t).length; if(mo)li(`${plural(mo,'missing clock-out')}.`);
   const tk=tasksOn(t).filter(x=>taskState(x,t)!=='done').length; if(r.from<=t&&t<=r.to&&tk)li(`${plural(tk,'task')} not done today.`);

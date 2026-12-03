@@ -1,8 +1,6 @@
 /* ===== To resolve, Today's briefing, paper views of timesheets (owner request 10 Nov) ===== */
 function resolveItems(){ const m=me(), t=today(), ws0=wkStart(t); const ppl=team(); const ids=new Set(ppl.map(p=>p.id)); const apr=feat(m,'approvals'), mr=mgrRota();
-  const o={clock:[],req:[],brk:[],wk:[],rej:[],open:[],draft:[],leave:0,dv:[]};
-  /* delivery problems still waiting for their credit (3 Dec 2026: they were only on the Deliveries tab, so the dashboard said All clear) */
-  try{ if(typeof dvCanManage==='function'&&dvCanManage())o.dv=(S.deliv||[]).filter(x=>!x.got).sort((a,b)=>a.d<b.d?1:a.d>b.d?-1:(b.at||0)-(a.at||0)) }catch(e){}
+  const o={clock:[],req:[],brk:[],wk:[],rej:[],open:[],draft:[],leave:0};
   S.entries.filter(e=>ids.has(e.pid)&&e.src!=='hours'&&e.st!=='approved'&&((e.out==null&&e.date<t)||(e.out!=null&&e.date<=t&&(e.note||'').includes('Auto clock-out')))).sort((a,b)=>a.date<b.date?1:-1).forEach(e=>o.clock.push(e));
   if(mr){ const lp=new Set(lvPeople().map(p=>p.id)); avList().filter(a=>a.st==='pending'&&lp.has(a.pid)&&a.date>=t).sort((a,b)=>a.date<b.date?-1:1).forEach(a=>o.req.push(a)) }
   S.entries.filter(e=>ids.has(e.pid)&&e.bc&&e.bc.st==='pending'&&canEditFor(e.pid,'pending')).forEach(e=>o.brk.push(e));
@@ -12,7 +10,7 @@ function resolveItems(){ const m=me(), t=today(), ws0=wkStart(t); const ppl=team
     const dw={}; S.shifts.filter(s=>!s.pub&&s.date>=t).forEach(s=>{ const w=wkStart(s.date); dw[w]=(dw[w]||0)+1 }); Object.keys(dw).sort().forEach(w=>o.draft.push({ws:w,n:dw[w]})) }
   if(mgrLeave())o.leave=lvVisible().filter(l=>l.st==='pending').length;
   return o }
-function resolveCount(){ try{ if(!canPageNoNav())return 0; const o=resolveItems(); return o.clock.length+o.req.length+o.brk.length+o.wk.length+o.rej.length+o.open.length+o.draft.length+(o.leave?1:0)+o.dv.length }catch(e){ return 0 } }
+function resolveCount(){ try{ if(!canPageNoNav())return 0; const o=resolveItems(); return o.clock.length+o.req.length+o.brk.length+o.wk.length+o.rej.length+o.open.length+o.draft.length+(o.leave?1:0) }catch(e){ return 0 } }
 function canPageNoNav(){ const m=me(); return !!m&&isTop(m)&&(feat(m,'timesheets')||feat(m,'rota')||feat(m,'timeoff')||isAdmin(m)) }
 V.resolve=()=>{ const o=resolveItems(); const m=me(); const row=(ttl,sub,btns,bad)=>`<div class="nowc" style="flex-wrap:wrap"><div style="flex:1;min-width:200px"><b>${ttl}</b><small style="display:block;color:${bad?'var(--bad)':'var(--mut)'}">${sub}</small></div>${btns}</div>`;
   const sec=(title,n,rows)=>n?`<div class="card" style="margin-bottom:14px"><div class="hd"><h2>${title} <span class="chip amber">${n}</span></h2></div>${rows}</div>`:'';
@@ -25,10 +23,8 @@ V.resolve=()=>{ const o=resolveItems(); const m=me(); const row=(ttl,sub,btns,ba
   h+=sec('Shifts with nobody assigned (next 7 days)',o.open.length,o.open.map(s=>row(fdate(s.date)+' · '+shRng(s,' to '),(roleNm(s.act)||'Anyone')+(s.cover?' · cover needed':''),`<button class="btn sm pri" data-a="resRota" data-d="${s.date}">Open rota</button>`,!!s.cover)).join(''));
   h+=sec('Draft rota not published yet',o.draft.length,o.draft.map(x=>row('Week of '+fdm(x.ws),plural(x.n,'draft shift')+'. Staff cannot see them yet.',`<button class="btn sm pri" data-a="resPub" data-ws="${x.ws}">Publish</button><button class="btn sm" data-a="resRota" data-d="${x.ws}">Open rota</button>`)).join(''));
   h+=sec('Time off to answer',o.leave?1:0,row(plural(o.leave,'time off request'),'Waiting for your answer.',`<button class="btn sm pri" data-a="go" data-k="timeoff">Open Time off</button>`));
-  h+=sec('Delivery credits to chase',o.dv.length,o.dv.map(x=>row(esc(x.item||'Item')+(x.qty?' · '+esc(x.qty):''),dvKind(x.kind)+' · '+esc(x.sup||'No supplier')+' · '+fdate(x.d)+'. '+(x.rep?'Credit asked, not received yet.':'Credit not asked for yet.'),`<button class="btn sm pri" data-a="resDeliv" data-d="${x.d}">Open</button>`,!x.rep)).join(''));
   if(!h)h=`<div class="card pad" style="text-align:center"><b style="font-size:18px">All clear</b><p class="mut" style="margin:6px 0 0">Nothing is waiting for you right now.</p></div>`;
   return `<p class="mut" style="margin:0 0 12px">Everything still open, in one place. When this is empty, the day is done.</p>`+h };
-A.resDeliv=d=>{ U.t.tk='deliv'; U.t.tkd=d.d||today(); go('tasks') };
 A.resRota=d=>{ U.t.rw=wkStart(d.d); go('rota') };
 A.resPub=d=>{ U.t.rw=d.ws; go('rota'); setTimeout(()=>A.rotaPublish(),50) };
 A.resApproveAll=()=>{ const o=resolveItems(); let n=0; o.wk.forEach(({p,ws})=>{ const r=setWeekSt(p.id,ws,'approved'); if(r.done){ n++; notify(p.id,'Your timesheet for the week of '+fdm(ws)+' was approved','time') } }); commit(); toast('Approved '+plural(n,'timesheet')) };
