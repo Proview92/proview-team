@@ -41,7 +41,7 @@ V.notifs=()=>{ const l=myNotifs(); const un=l.filter(n=>!n.read).length; const r
 /* Read notifications drop out of the list; "Show read" brings them back (30 Nov 2026) */
 A.notifRead=()=>{ U.nfAll=!U.nfAll; render() };
 A.notifAll=()=>{ myNotifs().forEach(n=>n.read=true); commit() };
-A.notifGo=d=>{ const n=S.notifs.find(x=>x.id===d.id); if(!n)return; n.read=true; save(); const m=me(); const to={leave:'timeoff',rota:feat(m,'rota')?'rota':'home',time:isTop(m)&&feat(m,'timesheets')?'timesheets':'mysheet',task:isTop(m)?'tasks':'mytasks',doc:canPage('mydocs')?'mydocs':'docs',cover:mgrRota()?'rota':'home'}[n.kind]; if(to&&canPage(to))go(to); else render() };
+A.notifGo=d=>{ const n=S.notifs.find(x=>x.id===d.id); if(!n)return; n.read=true; save(); const m=me(); const to={leave:'timeoff',rota:feat(m,'rota')?'rota':'home',time:isTop(m)&&feat(m,'timesheets')?'timesheets':'mysheet',task:isTop(m)?'tasks':'mytasks',doc:canPage('mydocs')?'mydocs':'docs',cover:mgrRota()?'rota':'home',deliv:'tasks'}[n.kind]; if(n.kind==='deliv')U.t.tk='deliv'; if(to&&canPage(to))go(to); else render() };
 
 /* ----- chat ----- */
 A.chat=()=>{ const m=me(); const to=U.ct||'all'; const ppl=by(S.people.filter(p=>!p.archived&&p.id!==m.id),p=>p.name); const msgs=S.chat.filter(c=>to==='all'?c.to==='all':((c.from===m.id&&c.to===to)||(c.from===to&&c.to===m.id))).sort((a,b)=>a.ts-b.ts);
