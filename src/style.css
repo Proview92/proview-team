@@ -1012,3 +1012,7 @@ html,body{overflow-x:hidden}.content .tw{max-width:100%;overscroll-behavior-x:co
 
 /* Other certificates rows */
 .certr{padding:10px 0;border-top:1px solid var(--line)}.certr:first-of-type{border-top:0}
+
+/* List rows: the name block never squeezes to nothing; chips and buttons drop to the next line instead (3 Dec 2026) */
+.nowc{flex-wrap:wrap;row-gap:8px}.nowc .who{min-width:min(170px,100%);flex:1 1 170px}
+.nowc.avr .who{flex:1 1 100%}@media(min-width:760px){.nowc.avr .who{flex:1 1 260px}}
