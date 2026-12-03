@@ -3658,7 +3658,7 @@ const CERTS=[['fh','Food hygiene'],['fa','First aid'],['rtw','Right to work']];
 function certChip(p,k){ const c=((p.docs||{}).certs||{})[k]; if(!c)return '<span class="mut">—</span>'; const n=dDiff(c,today()); const sd=fdm(c)+(c.slice(0,4)!==today().slice(0,4)?' '+c.slice(2,4):''); return n<0?'<span class="chip red" title="Expired">'+sd+'</span>':n<=30?'<span class="chip amber" title="Ends soon">'+sd+'</span>':'<span class="chip green" title="Valid">'+sd+'</span>' }
 const mini=(cls,t,tip)=>'<span class="chip '+cls+' mini" title="'+esc(tip||t)+'">'+t+'</span>';
 function reqChips(p){ const st=docSt(p), set=dset(), a=(p.docs||{}).allergen; const ok=(b,t,tip)=>mini(b?'green':'red',t,tip+(b?': on file':': missing'));
-  let al; if(!st.allergen)al=mini('red','Allergen','Allergen chart: missing'); else { const n=dDiff(a.expires,today()); al=n<0?mini('red','Allergen','Allergen chart: expired'):n<=30?mini('amber','Allergen','Allergen chart: expires in '+n+' days'):mini('green','Allergen','Allergen chart: valid to '+fdate(a.expires)) }
+  let al; if(!st.allergen)al=mini('red','Allergen','Allergen chart: missing'); else { const n=dDiff(a.expires,today()); al=n<0?mini('red','Allergen','Allergen chart: expired'):n<=30?mini('amber','Allergen','Allergen chart: expires in '+n+' days'):mini('green','Allergen','Allergen chart: valid to '+dYear(a.expires)) }
   return '<div class="reqs">'+ok(st.welcome,'Pack',set.welcome.title)+(isTrial(p)?'<span class="mut" style="font-size:12px">others not needed</span>':al+ok(st.third,'ID',set.third))+'</div>' }
 const dTrack=()=>S.people.filter(p=>!p.archived&&!p.noTrack);
 
@@ -3678,7 +3678,7 @@ function docAlertsFor(p){ const out=[]; if(!p||p.noTrack||p.archived)return out;
   if(isTrial(p)){ if(!st.welcome)out.push({pid:p.id,k:'miss',sev:ovrOn(p)?'warn':'bad',trial:true,txt:'Trial: the '+set.welcome.title.toLowerCase()+' has not been confirmed yet.'+(ovrOn(p)?' Allowed to start for now.':' Cannot clock in until it is.')}); return out }
   if(st.n<3){ const miss=[!st.welcome&&'welcome pack',!st.allergen&&'allergen chart',!st.third&&set.third].filter(Boolean);
     out.push({pid:p.id,k:'miss',sev:(set.gate&&!ovrOn(p))?'bad':'warn',txt:`${st.n} of 3 documents on file. Missing: ${miss.join(', ')}.`+(set.gate?(ovrOn(p)?' Allowed to start for now.':' Cannot clock in yet.'):'')}) }
-  const a=d.allergen; if(a&&a.expires){ const n=dDiff(a.expires,t); if(n<0)out.push({pid:p.id,k:'aexp',sev:'bad',txt:`Allergen chart expired on ${fdate(a.expires)}.`}); else if(n<=30)out.push({pid:p.id,k:'aexp',sev:'warn',txt:`Allergen chart expires in ${plural(n,'day')} (${fdate(a.expires)}).`}) }
+  const a=d.allergen; if(a&&a.expires){ const n=dDiff(a.expires,t); if(n<0)out.push({pid:p.id,k:'aexp',sev:'bad',txt:`Allergen chart expired on ${dYear(a.expires)}.`}); else if(n<=30)out.push({pid:p.id,k:'aexp',sev:'warn',txt:`Allergen chart expires in ${plural(n,'day')} (${dYear(a.expires)}).`}) }
   const nx=reviewDue(p); if(nx){ const n=dDiff(nx,t); if(n<=30)out.push({pid:p.id,k:'rev',sev:n<0?'bad':'warn',txt:n<0?`Yearly document review overdue since ${fdate(nx)}.`:`Yearly document review due ${fdate(nx)}.`}) }
   return out }
 function docAlerts(){ const m=me(); if(!m||!isTop(m))return []; const ok=new Set(team({scope:'org'}).map(p=>p.id)); return dTrack().filter(p=>p.licensed&&(isAdmin(m)||ok.has(p.id))).flatMap(p=>docAlertsFor(p).map(a=>({...a,name:p.name}))) }
@@ -3723,7 +3723,9 @@ A.docUp=d=>{ const p=P(d.pid); if(!p)return; const k=d.k; const x=(p.docs&&p.doc
 /* ----- My documents (each member) ----- */
 const dTag=(ok,yes,no,warn)=>`<span class="chip ${ok?'green':warn?'amber':'red'}">${ok?yes:no}</span>`;
 function fileLine(p,k){ const x=(p.docs||{})[k]; if(!x||!x.file)return ''; const img=/^data:image/.test(x.file.data||''); return `<div class="row" style="gap:10px;margin:8px 0">${img?`<img src="${x.file.data}" alt="" style="width:56px;height:56px;object-fit:cover;border-radius:8px;border:1px solid var(--line)">`:`<span class="av sm" style="background:var(--pri)">${ic('doc')}</span>`}<div style="flex:1;min-width:0"><b style="word-break:break-all">${esc(x.file.name)}</b><small style="display:block;color:var(--mut)">Added ${fdate(msDay(x.at))}</small></div><button class="btn sm" data-a="docGet" data-pid="${p.id}" data-k="${k}">${ic('dl')}Open</button></div>` }
-function allergenChip(p){ const a=(p.docs||{}).allergen; if(!docSt(p).allergen)return dTag(false,'','Missing'); const n=dDiff(a.expires,today()); return n<0?dTag(false,'','Expired'):n<=30?dTag(false,'','Expires in '+n+' d',true):dTag(true,'Valid to '+fdate(a.expires)) }
+/* an expiry date shows its year unless it is this year: 'Valid to Mon 1 May' hid that it meant 2028 (3 Dec 2026) */
+function dYear(d){ return d?fdate(d)+(String(d).slice(0,4)!==today().slice(0,4)?' '+String(d).slice(0,4):''):'' }
+function allergenChip(p){ const a=(p.docs||{}).allergen; if(!docSt(p).allergen)return dTag(false,'','Missing'); const n=dDiff(a.expires,today()); return n<0?dTag(false,'','Expired'):n<=30?dTag(false,'','Expires in '+n+' d',true):dTag(true,'Valid to '+dYear(a.expires)) }
 V.mydocs=()=>{ const p=me(); const d=p.docs||{}; const st=docSt(p); const set=dset(); const al=docAlertsFor(p);
   const card=(t,chip,body,btns)=>`<div class="card pad" style="margin-bottom:12px"><div class="row" style="gap:10px;align-items:center;flex-wrap:wrap"><h2 style="margin:0;flex:1;font-size:17px">${t}</h2>${chip}</div>${body}<div class="row" style="gap:8px;margin-top:10px;flex-wrap:wrap">${btns}</div></div>`;
   const w=d.welcome&&d.welcome.ver>=set.welcome.ver;
@@ -3732,7 +3734,7 @@ V.mydocs=()=>{ const p=me(); const d=p.docs||{}; const st=docSt(p); const set=ds
   return `${st.n<3&&set.gate&&!ovrOn(p)?`<div class="alert" style="margin-bottom:14px">${ic('lock')}<div style="flex:1"><b>You cannot clock in until all three documents are on file.</b></div></div>`:''}
    <div class="card pad" style="margin-bottom:14px"><b>${st.n} of 3 documents on file</b><div class="prog" style="margin-top:8px"><i style="width:${Math.round(st.n/3*100)}%"></i></div>${al.filter(a=>a.k!=='miss').map(a=>`<p style="margin:8px 0 0;color:var(--${a.sev==='bad'?'bad':'warn'})">${esc(a.txt)}</p>`).join('')}</div>
    ${card('1. '+esc(set.welcome.title),dTag(w,'Signed','Not signed'),w?`<p class="mut" style="margin:8px 0 0">Signed by ${esc(d.welcome.name)} on ${fdate(msDay(d.welcome.at))}.</p>`:(d.welcome?`<p class="mut" style="margin:8px 0 0">The pack was updated. Please read it and sign again.</p>`:`<p class="mut" style="margin:8px 0 0">Read the pack and sign it with your name.</p>`),w?`<button class="btn" data-a="docRead">Read again</button>`:`<button class="btn pri" data-a="docSign">Read and sign</button>`)}
-   ${card('2. Allergen chart',allergenChip(p),fileLine(p,'allergen')+(d.allergen&&d.allergen.link?`<p style="margin:6px 0"><a href="${esc(d.allergen.link)}" target="_blank" rel="noopener">Open your link</a></p>`:'')+(st.allergen?`<p class="mut" style="margin:6px 0 0">Expiry date: <b>${fdate(d.allergen.expires)}</b></p>`:linksBlock()),`<button class="btn ${st.allergen?'':'pri'}" data-a="docUp" data-pid="${p.id}" data-k="allergen">${st.allergen?'Replace or change expiry':'Add my allergen chart'}</button>`)}
+   ${card('2. Allergen chart',allergenChip(p),fileLine(p,'allergen')+(d.allergen&&d.allergen.link?`<p style="margin:6px 0"><a href="${esc(d.allergen.link)}" target="_blank" rel="noopener">Open your link</a></p>`:'')+(st.allergen?`<p class="mut" style="margin:6px 0 0">Expiry date: <b>${dYear(d.allergen.expires)}</b></p>`:linksBlock()),`<button class="btn ${st.allergen?'':'pri'}" data-a="docUp" data-pid="${p.id}" data-k="allergen">${st.allergen?'Replace or change expiry':'Add my allergen chart'}</button>`)}
    ${card('3. '+esc(set.third),dTag(st.third,'On file','Missing'),fileLine(p,'third')||`<p class="mut" style="margin:8px 0 0">Take a photo or choose a file and upload it here.</p>`,`<button class="btn ${st.third?'':'pri'}" data-a="docUp" data-pid="${p.id}" data-k="third">${st.third?'Replace':'Upload'}</button>`)}` };
 
 /* ----- Documents (managers) ----- */
@@ -4148,7 +4150,7 @@ function qrEnsureCodes(){ const m=me(); if(!m||!isAdmin(m))return; let ch=false;
    A tablet left open all day never reloads the page, so it kept running an old copy of the app
    (the kiosk refused fresh QR codes because it still used the first version's timing).
    The app now checks a small version file and reloads itself when nobody is in the middle of something. */
-const BUILD='73e153fec9e3';
+const BUILD='e902e9380c07';
 let updNew=false, updAt=0;
 function updBusy(){ const a=document.activeElement; if(a&&/INPUT|SELECT|TEXTAREA/.test(a.tagName))return true; if(PN||$('#mdl-root .mdl'))return true; if(U.kiosk&&U.kq)return true; if(typeof SYNC!=='undefined'&&(SYNC.busy||SYNC.dirty))return true; return false }
 function updGo(){ try{ sessionStorage.setItem('pv-upd',String(Date.now())) }catch(e){} location.reload() }
