@@ -23,7 +23,7 @@ function seedDemo(){
       {id:'cv2',name:'Weekend',days:[5,6],from:'09:00',to:'17:00',n:2,brkN:1,brkM:30,g:'',act:'a1',loc:'l1',hol:true}],
     rotaRules:{maxDays:5,minRest:11,avoidOT:true,fair:true},
     tasks:[], policies:[
-      {id:'po1',name:'Annual leave',paid:true,units:'days',accrual:'none',ent:28,exclHol:true,exclNon:true,carry:5,color:'#3f5fd0',members:'all',archived:false},
+      {id:'po1',name:'Annual leave',paid:true,units:'days',accrual:'none',ent:28,exclHol:true,exclNon:false,carry:5,color:'#3f5fd0',members:'all',archived:false},
       {id:'po2',name:'Sick leave',paid:true,units:'days',accrual:'none',ent:0,exclHol:false,exclNon:true,carry:0,color:'#c62a1f',members:'all',archived:false},
       {id:'po3',name:'Unpaid leave',paid:false,units:'days',accrual:'none',ent:0,exclHol:false,exclNon:true,carry:0,color:'#7a6a00',members:'all',archived:false}],
     leave:[], calendars:[{id:'h1',name:'England and Wales',def:true,country:'GB',region:'England and Wales',dates:UK_HOL.map(([d,n])=>({d,n})),members:'all'}],
