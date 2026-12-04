@@ -135,7 +135,7 @@ function aiPrev(r){ if(/month/.test(r.label||'')){ const d=pd(r.from), f=ds(new 
 function aiBrief(r,ppl){
   const t=today(), ids=new Set(ppl.map(p=>p.id)), m=me(); let h=`<b>Summary: ${esc(r.label)}</b><ul class="brf">`;
   /* one clean row per point: the figure or label in bold, an amber mark on the ones that need a look (30 Nov 2026) */
-  const li=x=>{ const warn=/Not clocked in|late today|waiting|not done|missing clock-out|nobody assigned|still draft|no clock-in|^(Damaged|Missing|Returned|Wrong item): /i.test(x); x=x.replace(/\.$/,''); let m2;
+  const li=x=>{ const warn=/Not clocked in|late today|waiting|not done|missing clock-out|nobody assigned|still draft|no clock-in|^Late: |^(Damaged|Missing|Returned|Wrong item): /i.test(x); x=x.replace(/\.$/,''); let m2;
     if((m2=x.match(/^([A-Za-z][^:<]{2,26}): (.+)$/)))x=`<b>${m2[1]}</b><span>${m2[2]}</span>`;
     else if((m2=x.match(/^((?:\d+h(?: \d+m)?|\d+ ?min|\d+)) (.+)$/)))x=`<b>${m2[1]}</b> ${m2[2]}`;
     h+=`<li${warn?' class="w"':''}>${x}</li>` }, adm=isAdmin(m);
@@ -153,7 +153,11 @@ function aiBrief(r,ppl){
     if(tot('rota'))li(`${fd(tot('rota'))} planned on the rota.`);
     if(tot('ot'))li(`${fd(tot('ot'))} overtime.`); if(adm&&tot('cost'))li(`Labour cost ${money(tot('cost'))}.`);
     const ds2=aiDays(r.from,r.to).filter(d=>d<=t&&sum(ppl,p=>dayCalc(p,d,false).n)>0); if(tot('brk')&&tot('days'))li(`Breaks: ${fd(tot('brk'))} in total, about ${Math.round(tot('brk')/tot('days'))} min per day worked.`);
-    li(tot('late')?`${plural(tot('late'),'late arrival')} (${tot('latemin')} min in total).`:'Nobody was late.'); if(tot('noshow'))li(`${plural(tot('noshow'),'shift')} with no clock-in.`);
+    /* names, not just totals (4 Dec 2026) */
+    const ltp=ppl.filter(p=>v[p.id].late), nsp=ppl.filter(p=>v[p.id].noshow), xn=(p,n)=>esc(aiFirst(p))+(n>1?' ×'+n:'');
+    if(r.one){ ppl.map(p=>({p,dc:dayCalc(p,r.from,false)})).filter(x=>x.dc.n).sort((x,y)=>x.dc.first-y.dc.first).forEach(x=>li(x.dc.first==null?`${esc(aiFirst(x.p))}: ${fd(x.dc.worked)} added by hand`:`${esc(aiFirst(x.p))}: ${fT(x.dc.first)} to ${x.dc.last!=null&&!x.dc.open?fT(x.dc.last):'no clock-out'} (${fd(x.dc.worked)})`));
+      li(ltp.length?`Late: ${ltp.map(p=>esc(aiFirst(p))+' ('+(v[p.id].latemin<60?v[p.id].latemin+' min':fd(v[p.id].latemin))+')').join(', ')}.`:'Nobody was late.'); if(nsp.length)li(`No clock-in: ${nsp.map(p=>xn(p,v[p.id].noshow)).join(', ')}.`) }
+    else { li(ltp.length?`${plural(tot('late'),'late arrival')} (${tot('latemin')} min in total): ${ltp.map(p=>xn(p,v[p.id].late)).join(', ')}.`:'Nobody was late.'); if(nsp.length)li(`${plural(tot('noshow'),'shift')} with no clock-in: ${nsp.map(p=>xn(p,v[p.id].noshow)).join(', ')}.`) }
     const rc=rangeCalc(ppl,r.from,r.to<t?r.to:t,false); const dd=aiDays(r.from,r.to).filter(d=>d<=t).map(d=>[d,rc.byDay[d]||0]).filter(x=>x[1]>0); if(dd.length>1){ const hi=dd.slice().sort((x,y)=>y[1]-x[1])[0]; li(`Busiest day: ${fdate(hi[0])} (${fd(hi[1])}).`) }
     const top=ppl.map(p=>({p,w:v[p.id].worked})).sort((x,y)=>y.w-x.w)[0]; if(top&&top.w)li(`Most hours: ${esc(aiFirst(top.p))} (${fd(top.w)}).`) }
   const pend=ppl.filter(p=>weekStatus(p,wkStart(t))==='pending'||weekStatus(p,addD(wkStart(t),-7))==='pending').length; if(pend&&r.to>=t)li(`${plural(pend,'timesheet')} waiting for approval.`);

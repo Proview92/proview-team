@@ -38,9 +38,10 @@ function briefBody(){ const t=today(); const d=(U.brfD&&U.brfD<t)?U.brfD:t; cons
 function brfHidden(){ try{return localStorage.getItem(KEY+'-nobrf')==='1'}catch(e){return false} }
 A.brfShow=()=>{ try{localStorage.setItem(KEY+'-nobrf',brfHidden()?'0':'1')}catch(e){} render() };
 A.brfHide=()=>{ try{localStorage.setItem(KEY+'-nobrf','1')}catch(e){} closePanel(); render(); toast("Briefing card hidden. Bring it back in Settings, under Appearance.") };
-function briefCard(){ const m=me(); if(!isTop(m)||brfHidden())return ''; const n=resolveCount();
+function brfDashDay(){ const t=today(), d=U.t.dd; return (cur('dp','week')==='day'&&d&&d<t&&d>=addD(t,-60))?d:'' }
+function briefCard(){ const m=me(); if(!isTop(m)||brfHidden())return ''; const pd0=brfDashDay(); if(pd0)return `<button type="button" class="card brfbar" data-a="brfOpen" data-d="${pd0}" aria-label="Open the briefing for ${fdl(pd0)}"><span class="brfic">${ic('spark')}</span><b>Briefing, ${fdate(pd0)}</b><span class="mut" style="flex:1;text-align:left">${pd0===addD(today(),-1)?'Yesterday':''}</span><span class="btn sm">Open</span></button>`; const n=resolveCount();
   return `<button type="button" class="card brfbar" data-a="brfOpen" aria-label="Open today's briefing"><span class="brfic">${ic('spark')}</span><b>Today's briefing</b><span class="mut" style="flex:1;text-align:left">${fdl(today())}</span>${n?`<span class="chip red">${n} to resolve</span>`:'<span class="chip green">All clear</span>'}<span class="btn sm">Open</span></button>` }
-A.brfOpen=()=>{ U.brfD=''; openPanel({title:"Daily briefing",nofoot:true,body:`<div class="brfpop">${briefBody()}</div>`}) };
+A.brfOpen=d=>{ U.brfD=(d&&d.d&&d.d<today())?d.d:''; openPanel({title:"Daily briefing",nofoot:true,body:`<div class="brfpop">${briefBody()}</div>`}) };
 A.brfDay=d=>{ const t=today(), n=+d.n; const cur=(U.brfD&&U.brfD<t)?U.brfD:t; let nd=n===0?t:addD(cur,n); if(nd>t)nd=t; if(nd<addD(t,-60))nd=addD(t,-60); U.brfD=nd===t?'':nd; const e=document.querySelector('#pnl-root .brfpop'); if(e)e.innerHTML=briefBody(); else A.brfOpen() };
 A.brfGo=d=>{ closePanel(); go(d.k) };
 A.brfTog=()=>{ S.ui.brfH=!S.ui.brfH; save(); render() };
