@@ -1018,3 +1018,4 @@ html,body{overflow-x:hidden}.content .tw{max-width:100%;overscroll-behavior-x:co
 .nowc.avr .who{flex:1 1 100%}@media(min-width:760px){.nowc.avr .who{flex:1 1 260px}}
 
 .brf li.w.r{border-left-color:#d92d20}.brf li.w.b{border-left-color:#2f6fed}
+.brfbar.avlast{border-left:4px solid #d98a00;align-items:center}.brfbar.avlast.now{border-left-color:#d92d20}.brfbar.avlast .avlt{font-size:14px;line-height:1.3;display:block}
