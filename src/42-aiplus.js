@@ -159,7 +159,7 @@ function aiBrief(r,ppl){
       li(ltp.length?`Late: ${ltp.map(p=>esc(aiFirst(p))+' ('+(v[p.id].latemin<60?v[p.id].latemin+' min':fd(v[p.id].latemin))+')').join(', ')}.`:'Nobody was late.'); if(nsp.length)li(`No clock-in: ${nsp.map(p=>xn(p,v[p.id].noshow)).join(', ')}.`) }
     else { li(ltp.length?`${plural(tot('late'),'late arrival')} (${tot('latemin')} min in total): ${ltp.map(p=>xn(p,v[p.id].late)).join(', ')}.`:'Nobody was late.'); if(nsp.length)li(`${plural(tot('noshow'),'shift')} with no clock-in: ${nsp.map(p=>xn(p,v[p.id].noshow)).join(', ')}.`) }
     const rc=rangeCalc(ppl,r.from,r.to<t?r.to:t,false); const dd=aiDays(r.from,r.to).filter(d=>d<=t).map(d=>[d,rc.byDay[d]||0]).filter(x=>x[1]>0); if(dd.length>1){ const hi=dd.slice().sort((x,y)=>y[1]-x[1])[0]; li(`Busiest day: ${fdate(hi[0])} (${fd(hi[1])}).`) }
-    const top=ppl.map(p=>({p,w:v[p.id].worked})).sort((x,y)=>y.w-x.w)[0]; if(top&&top.w)li(`Most hours: ${esc(aiFirst(top.p))} (${fd(top.w)}).`) }
+    const top=ppl.map(p=>({p,w:v[p.id].worked})).sort((x,y)=>y.w-x.w)[0]; if(top&&top.w&&!r.one)li(`Most hours: ${esc(aiFirst(top.p))} (${fd(top.w)}).`) }
   const pend=ppl.filter(p=>weekStatus(p,wkStart(t))==='pending'||weekStatus(p,addD(wkStart(t),-7))==='pending').length; if(pend&&r.to>=t)li(`${plural(pend,'timesheet')} waiting for approval.`);
   const lp=S.leave.filter(x=>x.st==='pending'&&ids.has(x.pid)).length; if(lp&&r.to>=t)li(`${plural(lp,'time off request')} waiting.`);
   /* delivery credits are chased against statements, not daily: one reminder on the first day of the week only (3 Dec 2026) */
