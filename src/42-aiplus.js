@@ -135,10 +135,10 @@ function aiPrev(r){ if(/month/.test(r.label||'')){ const d=pd(r.from), f=ds(new 
 function aiBrief(r,ppl){
   const t=today(), ids=new Set(ppl.map(p=>p.id)), m=me(); let h=`<b>Summary: ${esc(r.label)}</b><ul class="brf">`;
   /* one clean row per point: the figure or label in bold, an amber mark on the ones that need a look (30 Nov 2026) */
-  const li=x=>{ const warn=/Not clocked in|late today|waiting|not done|missing clock-out|nobody assigned|still draft|no clock-in|^Late: |^(Damaged|Missing|Returned|Wrong item): /i.test(x); x=x.replace(/\.$/,''); let m2;
+  const li=x=>{ const warn=/Not clocked in|late today|waiting|not done|missing clock-out|nobody assigned|still draft|no clock-in|^Late: |^(Damaged|Missing|Returned|Wrong item): /i.test(x); const kc=/no clock-in|Not clocked in/i.test(x)?'w r':/^(Damaged|Missing|Returned|Wrong item): |delivery credit/i.test(x)?'w b':'w'; x=x.replace(/\.$/,''); let m2;
     if((m2=x.match(/^([A-Za-z][^:<]{2,26}): (.+)$/)))x=`<b>${m2[1]}</b><span>${m2[2]}</span>`;
     else if((m2=x.match(/^((?:\d+h(?: \d+m)?|\d+ ?min|\d+)) (.+)$/)))x=`<b>${m2[1]}</b> ${m2[2]}`;
-    h+=`<li${warn?' class="w"':''}>${x}</li>` }, adm=isAdmin(m);
+    h+=`<li${warn?` class="${kc}"`:''}>${x}</li>` }, adm=isAdmin(m);
   if(r.one&&r.from===t){ const a=ppl.map(p=>({p,w:whoState(p)})).filter(x=>x.w.st!=='out'); li(a.length?`${plural(a.length,'person','people')} on the clock now: ${a.map(x=>esc(aiFirst(x.p))).join(', ')}.`:'Nobody is clocked in right now.');
     const sh=S.shifts.filter(x=>x.date===t&&x.pid&&ids.has(x.pid)); li(`${plural(sh.length,'shift')} on today's rota.`);
     const nIn=sh.filter(x=>nowMin()>x.start+LATE_GRACE&&nowMin()<x.end&&!S.entries.some(e=>e.pid===x.pid&&e.date===t)&&!leaveOn(x.pid,t,true)); if(nIn.length)li(`Not clocked in yet: ${nIn.map(x=>esc(aiFirst(P(x.pid)))).join(', ')}.`);
