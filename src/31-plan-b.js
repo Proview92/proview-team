@@ -99,9 +99,9 @@ A.lvReview=d=>{ const l=S.leave.find(x=>x.id===d.id); if(!l)return; const p=P(l.
       const changed=!(asked.from===l.from&&asked.to===l.to); if(changed)l.orig=asked; else delete l.orig;
       const m=(v.msg||'').trim(); const pol=POL(l.pol).name.toLowerCase();
       notify(l.pid,changed?'Your '+pol+' was approved for '+lvRange(l)+' instead of '+lvRange(asked)+(m?'. '+m:''):'Your '+pol+' ('+lvRange(l)+') was approved'+(m?'. '+m:''),'leave');
-      commit(); toast(pend?(changed?'Approved with new dates':'Approved'):'Dates saved') }}) };
+      lvDone(l); commit(); toast(pend?(changed?'Approved with new dates':'Approved'):'Dates saved') }}) };
 A.lvRejectPn=d=>{ const l=S.leave.find(x=>x.id===d.id); if(!l)return; const m=($('#pnl-body [name=msg]')||{}).value||''; l.st='rejected';
-  notify(l.pid,'Your '+POL(l.pol).name.toLowerCase()+' ('+lvRange(l)+') was declined'+(m.trim()?'. '+m.trim():''),'leave'); commit(); closePanel(); toast('Rejected') };
+  notify(l.pid,'Your '+POL(l.pol).name.toLowerCase()+' ('+lvRange(l)+') was declined'+(m.trim()?'. '+m.trim():''),'leave'); lvDone(l); commit(); closePanel(); toast('Rejected') };
 A.lvDel=d=>{ const l=S.leave.find(x=>x.id===d.id); if(!l)return; ask(l.pid===me().id&&l.st==='pending'?'Cancel this request?':'Delete this time off?','Yes, delete',()=>{ S.leave=S.leave.filter(x=>x.id!==l.id); commit(); toast('Removed') },true,lvRange(l)) };
 function lvBal(){ const yr=Number(U.t.ly||today().slice(0,4)); const ps=lvPeople(); const pols=S.policies.filter(p=>!p.archived);
   const head=`<tr><th>Member</th>${pols.map(p=>`<th><span style="color:${p.color}">●</span> ${esc(p.name)}</th>`).join('')}<th class="r">Pending</th></tr>`;
@@ -121,3 +121,6 @@ A.lvAdd=d=>{ if(isTablet(me())){ toast('The Tablet login does not take time off.
       const auto=mg&&v.auto; const l={id:uid(),pid:v.pid,pol:v.pol,from:v.from,to:v.to,half,note:(v.note||'').trim(),st:auto?'approved':'pending',ts:Date.now()}; S.leave.push(l);
       const p=P(v.pid); if(!auto&&v.pid===me().id){ const g=G(p.g); const to=uniq([g&&g.mgr].filter(Boolean).concat(S.people.filter(x=>x.role==='owner'||x.role==='admin').map(x=>x.id))).filter(i=>i!==p.id); to.forEach(i=>notify(i,p.name+' requested time off for '+lvRange(l),'leave')) } else if(v.pid!==me().id)notify(v.pid,'Time off was added for you: '+lvRange(l),'leave');
       commit(); toast(auto?'Time off added':'Request sent') }}) };
+
+/* once a request is decided, its "requested time off" message is cleared for everyone (6 Dec 2026) */
+function lvDone(l){ (S.notifs||[]).forEach(n=>{ if(!n.read&&n.kind==='leave'&&n.ts===l.ts&&/requested time off/i.test(n.text||''))n.read=true }) }
