@@ -3,7 +3,7 @@
    Each photo is its own small record in S.tkPhotos ({id, tid, d, by, at, data}) so ticking a checklist never re-sends
    pictures. A photo is shrunk to 720px before it is kept, at most 4 for a task on one day, and cleared after 14 days.
    A task can also be set to need a photo before it can be marked done. */
-const TKPH_MAX=4, TKPH_DAYS=14, TKPH_BUDGET=7000000;
+const TKPH_MAX=4, TKPH_DAYS=14, TKPH_BUDGET=10000000;
 /* Photos take a set amount of room. When it is full, the oldest photos go to make space for new ones (6 Dec 2026). */
 function tkPhTrim(){ const L=S.tkPhotos||[]; let tot=L.reduce((a,x)=>a+(x.data||'').length,0); if(tot<=TKPH_BUDGET)return; const old=L.slice().sort((a,b)=>(a.at||0)-(b.at||0)); const gone=new Set(); for(let i=0;i<old.length-1&&tot>TKPH_BUDGET;i++){ tot-=(old[i].data||'').length; gone.add(old[i].id) } S.tkPhotos=L.filter(x=>!gone.has(x.id)) }
 const tkPhotosOf=(t,d)=>by((S.tkPhotos||[]).filter(x=>x.tid===t.id&&x.d===d),x=>x.at);
