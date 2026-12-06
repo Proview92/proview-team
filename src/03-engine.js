@@ -24,17 +24,20 @@ function contractMin(p){ if(p.contract!=null&&p.contract!=='')return (Number(p.c
 const rd=(m,mode,step)=>{ if(!mode||mode==='none'||!step)return m; if(mode==='up')return Math.ceil(m/step)*step; if(mode==='down')return Math.floor(m/step)*step; return Math.round(m/step)*step };
 function nowFor(e){ const n=nowMin(); return e.date===today()?Math.max(n,e.in):e.in+480 }
 function rotaStart(pid,d){ let m=null; (S.shifts||[]).forEach(x=>{ if(x.pid===pid&&x.date===d&&x.pub&&x.start!=null&&(m==null||x.start<m))m=x.start }); return m }
+function earlyBefore(e,p){ if(!e||e.earlyOk||e.in==null||(e.src!=='clock'&&e.src!=='kiosk'))return 0; const sc=sched(p); if(sc&&sc.pay&&sc.pay.early)return 0; const rs=rotaStart(p.id,e.date); let fs=rs; if(fs==null){ const pl=planned(p,e.date); fs=pl&&pl.from!=null?pl.from:null } return fs!=null&&e.in<fs?fs-e.in:0 }
 function emin(e,p,pay){ // one entry -> minutes
   if(e.src==='hours')return {gross:e.mins||0,brk:0,worked:e.mins||0,inR:null,outR:null,open:false,late:0,hours:true};
   let o=e.out, open=false; if(o==null){o=nowFor(e);open=true}
   const sc=sched(p), pl=planned(p,e.date); let a=e.in, b=o, brk=(e.brk||0)+(e.bs!=null?Math.max(0,nowMin()-e.bs):0);
   const gross=b-a;
   if(pay){ const r=S.tt.round; a=rd(a,r.inMode,r.inStep); b=rd(b,r.outMode,r.outStep); const g=r.grace||0;
-    if(pl&&pl.from!=null){ if(a>pl.from&&a-pl.from<=g)a=pl.from; if(b<pl.to&&pl.to-b<=g&&!open)b=pl.to; if(sc&&!(sc.pay&&sc.pay.early)&&a<pl.from)a=pl.from }
+    if(pl&&pl.from!=null){ if(a>pl.from&&a-pl.from<=g)a=pl.from; if(b<pl.to&&pl.to-b<=g&&!open)b=pl.to }
     if(brk===0&&sc&&sc.auto&&(b-a)>=360)brk=unpaidBrk(sc) }
+  /* paid time starts at the shift start: the published rota shift that day, else the usual week. Real clock-in stays on record; the owner can approve the early minutes (6 Dec 2026) */
+  const eb=earlyBefore(e,p); const bW=eb&&!(pay&&false)?eb:0; const a0=a; a=a+Math.min(bW,Math.max(0,b-a));
   /* late is measured from the published rota shift for that day; the usual week is only the fallback (30 Nov 2026: 07:50 for an 08:00 shift showed as 50 min late) */
   const rs=rotaStart(p.id,e.date); const late=rs!=null?Math.max(0,e.in-rs):(pl&&pl.from!=null)?Math.max(0,e.in-pl.from):0;
-  return {gross,brk,worked:Math.max(0,b-a-brk),inR:a,outR:b,open,late}
+  return {gross,brk,worked:Math.max(0,b-a-brk),inR:a0,outR:b,open,late,early:eb}
 }
 const entFilter=(pid,d)=>S.entries.filter(e=>e.pid===pid&&e.date===d&&(U.loc==='all'||(e.loc||oneLoc())===U.loc));
 function dayCalc(p,d,pay){ const es=entFilter(p.id,d); let worked=0,brk=0,open=false,late=0,first=null,last=null,fin=1e9; es.forEach(e=>{const m=emin(e,p,pay); worked+=m.worked; brk+=m.brk; if(m.open)open=true; if(!m.hours&&m.inR!=null&&m.inR<fin){ fin=m.inR; late=m.late } if(!m.hours){ if(first==null||m.inR<first)first=m.inR; if(last==null||m.outR>last)last=m.outR }}); return {worked,brk,n:es.length,open,late,es,first,last} }
