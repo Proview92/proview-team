@@ -1,5 +1,5 @@
 /* ===== bulk upload of payslips and P45s: match each file to a person, check, then send ===== */
-const PAY_LIMIT=4700000, PAY_MAX=400*1024;
+const PAY_LIMIT=12000000, PAY_MAX=400*1024;
 const PAY_STOP=new Set('payslip payslips pay slip p45 p60 p11d wage wages salary statement copy final the for of and pdf jpg jpeg png scan scanned employee staff month period week tax year ltd limited brags brams new draft page pages'.split(' '));
 const PAY_MON=new Set('january february march april may june july august september october november december jan feb mar apr jun jul aug sep sept oct nov dec'.split(' '));
 function payNorm(s){ return String(s||'').normalize('NFD').replace(/[̀-ͯ]/g,'').replace(/ı/g,'i').replace(/İ/g,'i').replace(/ß/g,'ss').toLowerCase() }
