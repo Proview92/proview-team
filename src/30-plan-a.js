@@ -32,7 +32,7 @@ const hrsKnown=list=>list.some(s=>!s.ne);
 function deptCard(ws,shs){ const admin=isAdmin(me()); const vis=rotaVis(); const all=shs.filter(x=>x.pid&&vis.has(x.pid)&&P(x.pid)); const op=shs.filter(x=>!x.pid);
   if(!all.length&&!op.length)return '';
   const hk=hrsKnown(all.concat(op)); if(!hk)return ''; /* start times only: there are no hours or cost to add up, and a count of shifts per role repeats what the rota shows, so the box is left out */
-  const mk=(name,list)=>({name,n:new Set(list.map(x=>x.pid)).size,hrs:sum(list,shMin),cost:sum(list,x=>shMin(x)/60*((P(x.pid)||{}).rate||0)),sh:list.length});
+  const mk=(name,list)=>({name,n:new Set(list.map(x=>x.pid)).size,hrs:sum(list,shMin),cost:sum(list,x=>{ const q=P(x.pid)||{}; return Number(q.dayRate)>0?(list.findIndex(y=>y.pid===x.pid&&y.date===x.date)===list.indexOf(x)?Number(q.dayRate):0):shMin(x)/60*(q.rate||0) }),sh:list.length});
   const gs=new Map(); all.forEach(x=>{ const g=rgOf(P(x.pid)); if(!gs.has(g.key))gs.set(g.key,{g,list:[]}); gs.get(g.key).list.push(x) });
   const rows=[...gs.values()].sort((a,b)=>a.g.ord-b.g.ord).map(o=>mk(o.g.name,o.list)); const tot=mk('Total',all);
   const cells=(r,b)=>{ const w=x=>b?`<b>${x}</b>`:x; return `<td class="r num">${w(r.n)}</td><td class="r num">${w(r.sh)}</td>${hk?`<td class="r num">${w(fd(r.hrs))}</td>${admin?`<td class="r num">${w(money(r.cost))}</td>`:''}`:''}` };
