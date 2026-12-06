@@ -26,7 +26,7 @@ I.kPhoto=el=>{ const f=el.files&&el.files[0]; const q=U.kq; if(!f||el._busy||!q|
   if(tkPhotosOf(t,d).length>=TKPH_MAX){ toast('That is the most photos for one day.'); return }
   toast('Adding the photo…'); U.kHold=Date.now();
   tkPhShrink(f,(data,err)=>{ U.kHold=0; if(!data){ toast(err||'Could not add the photo.'); kClose(K_IDLE); return }
-    S.tkPhotos.push({id:uid(),tid:t.id,d,by:pid,at:Date.now(),data}); commit(); if(U.kiosk&&U.kq&&U.kq.pid===pid){ renderKiosk(); kClose(K_IDLE) } toast('Photo added. Managers can see it now.') }) };
+    S.tkPhotos.push({id:uid(),tid:t.id,d,by:pid,at:Date.now(),data}); tkPhTrim(); commit(); if(U.kiosk&&U.kq&&U.kq.pid===pid){ renderKiosk(); kClose(K_IDLE) } toast('Photo added. Managers can see it now.') }) };
 /* keep the screen open while someone is using it or the camera is open; go back to the names when they stop */
 document.addEventListener('pointerdown',e=>{ if(!U.kiosk||!U.kq||!e.target.closest)return; U.kHold=e.target.closest('.kx-ph')?Date.now():0; if(!/^(INPUT|TEXTAREA)$/.test(e.target.tagName)&&document.activeElement&&document.activeElement.blur&&e.target.closest('#kiosk-root [data-a]'))document.activeElement.blur(); if((U.kq.step==='tasks'||U.kq.step==='rota'||U.kq.step==='deliv')&&e.target.closest('#kiosk-root'))kClose(K_IDLE) },true);
 document.addEventListener('scroll',e=>{ if(U.kiosk&&U.kq&&(U.kq.step==='tasks'||U.kq.step==='rota'))kClose(K_IDLE) },true);
