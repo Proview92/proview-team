@@ -1019,3 +1019,6 @@ html,body{overflow-x:hidden}.content .tw{max-width:100%;overscroll-behavior-x:co
 
 .brf li.w.r{border-left-color:#d92d20}.brf li.w.b{border-left-color:#2f6fed}
 .brfbar.avlast{border-left:4px solid var(--pri);align-items:center}.brfbar.avlast.soon{border-left-color:#d98a00}.brfbar.avlast.now{border-left-color:#d92d20}.brfbar.avlast .avlt{font-size:14px;line-height:1.3;display:block}
+
+/* timesheet: the weekday header stays in view while you scroll down the people (6 Dec 2026) */
+#tsbody>.card.tw{max-height:max(340px,calc(100dvh - 260px));overflow:auto}#tsbody>.card.tw table.t thead th{z-index:3}#tsbody>.card.tw table.t tr.grph td{position:static}
