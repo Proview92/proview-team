@@ -6,7 +6,7 @@
 .login.pvs-root{position:fixed;inset:0;z-index:85;overflow:auto;padding:0;display:block;gap:0;--bg:#f4f3ef;--ink:#17171c;--line:#e4e2dc;--mut:#55555f;--card:#fff;--pri:#4a6cd0;background:var(--bg);color:var(--ink);color-scheme:light;font:15px/1.45 "Inter","Segoe UI",system-ui,-apple-system,Roboto,Helvetica,Arial,sans-serif;-webkit-font-smoothing:antialiased}
 .login.pvs-root *{box-sizing:border-box}
 /* loading page: 72px app icon, centred on the page background, 1.2s pulse */
-.login.pvs-root.pvs-wait{display:grid;place-items:center}
+.login.pvs-root.pvs-wait{display:grid;place-items:center;place-content:center;align-content:center;justify-content:center;min-height:100%;min-height:100dvh}
 .pvs-splash{width:72px;height:72px;border-radius:22%;background:url(ICON) center/contain no-repeat;opacity:.9;animation:pvsboot 1.2s ease-in-out infinite}
 @keyframes pvsboot{50%{opacity:.35}}
 @media (prefers-reduced-motion:reduce){.pvs-splash{animation:none}}
