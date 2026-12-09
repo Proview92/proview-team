@@ -3140,7 +3140,8 @@ function aiBrief(r,ppl){
   if(r.one&&r.from===t){ const a=ppl.map(p=>({p,w:whoState(p)})).filter(x=>x.w.st!=='out'); li(a.length?`${plural(a.length,'person','people')} on the clock now: ${a.map(x=>esc(aiFirst(x.p))).join(', ')}.`:'Nobody is clocked in right now.');
     const sh=S.shifts.filter(x=>x.date===t&&x.pid&&ids.has(x.pid)); li(`${plural(sh.length,'shift')} on today's rota.`);
     const nIn=sh.filter(x=>nowMin()>x.start+LATE_GRACE&&nowMin()<x.end&&!S.entries.some(e=>e.pid===x.pid&&e.date===t)&&!leaveOn(x.pid,t,true)); if(nIn.length)li(`Not clocked in yet: ${nIn.map(x=>esc(aiFirst(P(x.pid)))).join(', ')}.`);
-    const v=aiVals(ppl,r); const w=sum(ppl,p=>v[p.id].worked); if(w)li(`${fd(w)} worked so far today.`); const lt=ppl.filter(p=>v[p.id].late); if(lt.length)li(`Arrived late today: ${lt.map(p=>esc(aiFirst(p))+' ('+(v[p.id].latemin<60?v[p.id].latemin+' min':fd(v[p.id].latemin))+' after the shift start)').join(', ')}.`) }
+    const v=aiVals(ppl,r); const w=sum(ppl,p=>v[p.id].worked); if(w)li(`${fd(w)} worked so far today.`); /* today uses the same lines as a past day: each person's times, then "Late: NAME (N min)" (9 Dec 2026) */ ppl.map(p=>({p,dc:dayCalc(p,t,false)})).filter(x=>x.dc.n).sort((x,y)=>(x.dc.first==null?1e9:x.dc.first)-(y.dc.first==null?1e9:y.dc.first)).forEach(x=>li(x.dc.first==null?`${esc(aiFirst(x.p))}: ${fd(x.dc.worked)} added by hand`:`${esc(aiFirst(x.p))}: ${fT(x.dc.first)} to ${x.dc.open?'still in':x.dc.last!=null?fT(x.dc.last):'no clock-out'} (${fd(x.dc.worked)})`));
+    const lt=ppl.filter(p=>v[p.id].late); li(lt.length?`Late: ${lt.map(p=>esc(aiFirst(p))+' ('+(v[p.id].latemin<60?v[p.id].latemin+' min':fd(v[p.id].latemin))+')').join(', ')}.`:'Nobody was late.') }
   else if(r.from>t){ const v=aiVals(ppl,r); const sh=S.shifts.filter(x=>x.date>=r.from&&x.date<=r.to); const mine=sh.filter(x=>x.pid&&ids.has(x.pid));
     li(mine.length?`${plural(mine.length,'shift')} on the rota for ${plural(new Set(mine.map(x=>x.pid)).size,'person','people')}, ${fd(sum(ppl,p=>v[p.id].rota))} planned.`:'Nothing is on the rota yet.');
     if(adm&&mine.length)li(`Planned cost ${money(sum(ppl,p=>v[p.id].rotacost))}.`);
@@ -4214,7 +4215,7 @@ function qrEnsureCodes(){ const m=me(); if(!m||!isAdmin(m))return; let ch=false;
    A tablet left open all day never reloads the page, so it kept running an old copy of the app
    (the kiosk refused fresh QR codes because it still used the first version's timing).
    The app now checks a small version file and reloads itself when nobody is in the middle of something. */
-const BUILD='98dfd5c68028';
+const BUILD='08036f774982';
 let updNew=false, updAt=0;
 function updBusy(){ const a=document.activeElement; if(a&&/INPUT|SELECT|TEXTAREA/.test(a.tagName))return true; if(PN||$('#mdl-root .mdl'))return true; if(U.kiosk&&U.kq)return true; if(typeof SYNC!=='undefined'&&(SYNC.busy||SYNC.dirty))return true; return false }
 function updGo(){ try{ sessionStorage.setItem('pv-upd',String(Date.now())) }catch(e){} location.reload() }
