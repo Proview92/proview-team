@@ -7,6 +7,10 @@ const defSched=()=>S.schedules.find(s=>s.isDef)||S.schedules[0];
 const sched=p=>(p&&SC(p.sched))||defSched();
 const unpaidBrk=sc=>sum((sc.brk||[]).filter(b=>!b.paid),b=>b.min||0);
 function planned(p,d){ const sc=sched(p); if(!sc||p.noTrack)return null; const c=sc.days[dow(d)]; if(!c||!c.on)return null; if(!c.from)return {from:null,to:null,brk:0,flex:true}; const f=mins(c.from),e=mins(c.to); return {from:f,to:e<=f?e+1440:e,brk:(e-f>=360)?unpaidBrk(sc):0} }
+/* What to SHOW as someone's shift: the published rota wins; the usual week is only the fallback (9 Dec 2026). Display only: pay and lateness are worked out elsewhere. */
+function planShown(p,d){ const ws=wkStart(d); const wk=(S.shifts||[]).filter(s=>s.pid===p.id&&s.pub&&s.start!=null&&s.date>=ws&&s.date<=addD(ws,6)); if(!wk.length)return planned(p,d);
+  const day=wk.filter(s=>s.date===d); if(!day.length)return null; const from=Math.min(...day.map(s=>s.start)); const ne=day.some(s=>s.ne||s.end==null); const to=ne?null:Math.max(...day.map(s=>s.end)); return {from,to,brk:0,rota:true,ne} }
+const fShift=(pl,sep)=>pl.from==null?'':pl.to==null?'from '+fT(pl.from):fT(pl.from)+(sep||' to ')+fT(pl.to);
 function isRest(p,d){ const sc=sched(p); const c=sc&&sc.days[dow(d)]; return !(c&&c.on) }
 function calOf(p){ return S.calendars.find(c=>c.members!=='all'&&(c.members||[]).includes(p.id))||S.calendars.find(c=>c.def)||S.calendars[0] }
 function holName(d,p){ const c=calOf(p); const h=c&&c.dates.find(x=>x.d===d); return h?h.n:'' }
