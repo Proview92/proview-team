@@ -6,3 +6,4 @@
 { const f=A.shiftEdit; A.shiftEdit=function(d){ const m=me(); if(rotaHead(m)){ const e=d&&d.id?S.shifts.find(x=>x.id===d.id):null; const bad=e?!headOwns(m,e):(d&&d.pid&&P(d.pid)?!headOwnsP(m,P(d.pid)):false); if(bad){ toast('That is not your section. '+(firstName(rotaOwner())||'The owner')+' changes it.'); return } } return f.apply(this,arguments) } }
 { const f=A.shiftDel; A.shiftDel=function(d){ const m=me(); if(rotaHead(m)){ const e=S.shifts.find(x=>x.id===d.id); if(e&&!headOwns(m,e)){ toast('That is not your section.'); return } } return f.apply(this,arguments) } }
 { const f=A.rotaSend; if(typeof f==='function')A.rotaSend=function(){ if(!rotaCan()){ toast('Only a manager can change the rota.'); return } return f.apply(this,arguments) } }
+{ const f=A.rotaLeaveFix; if(typeof f==='function')A.rotaLeaveFix=function(){ if(!rotaCan()){ toast('Only a manager can change the rota.'); return } return f.apply(this,arguments) } }

@@ -99,7 +99,7 @@ A.lvReview=d=>{ const l=S.leave.find(x=>x.id===d.id); if(!l)return; const p=P(l.
       const changed=!(asked.from===l.from&&asked.to===l.to); if(changed)l.orig=asked; else delete l.orig;
       const m=(v.msg||'').trim(); const pol=POL(l.pol).name.toLowerCase();
       notify(l.pid,changed?'Your '+pol+' was approved for '+lvRange(l)+' instead of '+lvRange(asked)+(m?'. '+m:''):'Your '+pol+' ('+lvRange(l)+') was approved'+(m?'. '+m:''),'leave');
-      lvDone(l); commit(); toast(pend?(changed?'Approved with new dates':'Approved'):'Dates saved') }}) };
+      lvDone(l); const gone=lvClear(l); commit(); toast((pend?(changed?'Approved with new dates':'Approved'):'Dates saved')+(gone?'. '+plural(gone,'shift')+' taken off the rota':'')) }}) };
 A.lvRejectPn=d=>{ const l=S.leave.find(x=>x.id===d.id); if(!l)return; const m=($('#pnl-body [name=msg]')||{}).value||''; l.st='rejected';
   notify(l.pid,'Your '+POL(l.pol).name.toLowerCase()+' ('+lvRange(l)+') was declined'+(m.trim()?'. '+m.trim():''),'leave'); lvDone(l); commit(); closePanel(); toast('Rejected') };
 A.lvDel=d=>{ const l=S.leave.find(x=>x.id===d.id); if(!l)return; ask(l.pid===me().id&&l.st==='pending'?'Cancel this request?':'Delete this time off?','Yes, delete',()=>{ S.leave=S.leave.filter(x=>x.id!==l.id); commit(); toast('Removed') },true,lvRange(l)) };
@@ -120,7 +120,11 @@ A.lvAdd=d=>{ if(isTablet(me())){ toast('The Tablet login does not take time off.
       const half=!!v.half&&v.from===v.to; const n=leaveDays(v.pid,v.from,v.to,half,v.pol); if(n===0){toast('No working days in that range.');return false}
       const auto=mg&&v.auto; const l={id:uid(),pid:v.pid,pol:v.pol,from:v.from,to:v.to,half,note:(v.note||'').trim(),st:auto?'approved':'pending',ts:Date.now()}; S.leave.push(l);
       const p=P(v.pid); if(!auto&&v.pid===me().id){ const g=G(p.g); const to=uniq([g&&g.mgr].filter(Boolean).concat(S.people.filter(x=>x.role==='owner'||x.role==='admin').map(x=>x.id))).filter(i=>i!==p.id); to.forEach(i=>notify(i,p.name+' requested time off for '+lvRange(l),'leave')) } else if(v.pid!==me().id)notify(v.pid,'Time off was added for you: '+lvRange(l),'leave');
-      commit(); toast(auto?'Time off added':'Request sent') }}) };
+      const gone=auto?lvClear(l):0; commit(); toast((auto?'Time off added':'Request sent')+(gone?'. '+plural(gone,'shift')+' taken off the rota':'')) }}) };
 
+/* approved time off takes that person off the rota for those days (13 Dec 2026): Yasin's leave was approved while his shifts stayed on the rota.
+   Days they already clocked in, and half days, are left alone. */
+const lvClash=(l,only)=>S.shifts.filter(x=>l.st==='approved'&&!l.half&&x.pid===l.pid&&x.date>=l.from&&x.date<=l.to&&(!only||only(x))&&!S.entries.some(e=>e.pid===x.pid&&e.date===x.date));
+function lvClear(l){ const c=lvClash(l); if(!c.length)return 0; const ids=new Set(c.map(x=>x.id)); S.shifts=S.shifts.filter(x=>!ids.has(x.id)); return c.length }
 /* once a request is decided, its "requested time off" message is cleared for everyone (6 Dec 2026) */
 function lvDone(l){ (S.notifs||[]).forEach(n=>{ if(!n.read&&n.kind==='leave'&&n.ts===l.ts&&/requested time off/i.test(n.text||''))n.read=true }) }

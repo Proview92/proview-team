@@ -2403,7 +2403,7 @@ V.rota=()=>{ const ws=U.t.rw||wkStart(today()); const days=weekDays(ws); const p
   const rules=S.cover.filter(r=>covApplies(r,days[0])||days.some(d=>covApplies(r,d)));
   const covTbl=rules.length?`<div class="card tw covc" style="margin-top:14px"><div class="hd"><h2>Cover</h2>${rotaSetCan()?'<button class="btn sm" data-a="rotaRules">Edit cover needs</button>':''}</div><table class="t cov"><thead><tr><th class="stk">Need</th>${days.map(d=>`<th class="r${d===today()?' tod':''}">${DN[dow(d)]} ${pd(d).getDate()}</th>`).join('')}</tr></thead><tbody>${rules.map(r=>`<tr><td class="stk"><b>${esc(r.name)}</b><br><small class="mut">${r.from}–${r.to} · ${r.n} ${r.g?esc((G(r.g)||{}).name||''):(Number(r.n)===1?'person':'people')}</small></td>${days.map(d=>{ if(!covApplies(r,d))return '<td class="r mut">—</td>'; const c=covCount(r,d); const ok=c>=r.n; return `<td class="r"><span class="chip ${ok?'green':'red'}">${c}/${r.n}</span></td>` }).join('')}</tr>`).join('')}</tbody></table></div>`:`<div class="card pad" style="margin-top:14px"><b>No cover needs yet.</b> <span class="mut">Say how many people you need and when, then Auto-generate can fill the rota.</span> <button class="btn sm" data-a="rotaRules">Set cover needs</button></div>`;
   return `<div class="bar rbar1">${dnav(fdm(ws)+' – '+fdy(addD(ws,6)),'rwPrev','rwNext')}${ws===wkStart(today())?'':'<button class="btn" data-a="rwToday">This week</button>'}${gSel('rgp',grp)}${scopeSeg()}</div>
-  <div class="bar rbar2">${hd?'':`<button class="btn rauto" data-a="rotaAuto">${ic('spark')}Auto-generate</button>`}<button class="btn rmore" data-a="rotaMore">${ic('more')}More</button><span class="sp"></span><button class="btn radd" data-a="shiftNew" data-d="${days.includes(today())?today():ws}">${ic('plus')}Add shift</button>${hd?`<button class="btn pri rpub" data-a="rotaSend"${drafts?'':' disabled'}>Send to ${esc(firstName(rotaOwner())||'owner')}${drafts?' ('+drafts+')':''}</button>`:`<button class="btn pri rpub" data-a="rotaPublish"${drafts?'':' disabled'}>Publish${drafts?' ('+drafts+')':''}</button>`}</div>${hd?sentNote(ws,shs):sentCard(ws,shs)}
+  <div class="bar rbar2">${hd?'':`<button class="btn rauto" data-a="rotaAuto">${ic('spark')}Auto-generate</button>`}<button class="btn rmore" data-a="rotaMore">${ic('more')}More</button><span class="sp"></span><button class="btn radd" data-a="shiftNew" data-d="${days.includes(today())?today():ws}">${ic('plus')}Add shift</button>${hd?`<button class="btn pri rpub" data-a="rotaSend"${drafts?'':' disabled'}>Send to ${esc(firstName(rotaOwner())||'owner')}${drafts?' ('+drafts+')':''}</button>`:`<button class="btn pri rpub" data-a="rotaPublish"${drafts?'':' disabled'}>Publish${drafts?' ('+drafts+')':''}</button>`}</div>${hd?sentNote(ws,shs):sentCard(ws,shs)}${leaveClashCard(ws,shs)}
   <div class="stats">${hrsKnown(shs)||!shs.length&&S.rotaRules.noEnd===false?`<div class="card stat"><small>Scheduled hours</small><b>${fd(hrs)}</b></div>`:`<div class="card stat"><small>Shifts this week</small><b>${assigned.length}</b></div>`}<div class="card stat"><small>Open shifts</small><b>${opens.length}</b></div><div class="card stat"><small>${hd?'Drafts to send':'Drafts to publish'}</small><b>${drafts}</b></div>${isAdmin(me())&&hrsKnown(shs)?`<div class="card stat"><small>Estimated cost</small><b>${money(cost)}</b></div>`:''}</div>
   ${deptCard(ws,shs)}
   <div class="card tw"><table class="t rota"><thead>${head}</thead><tbody>${openRow}${rows||`<tr><td colspan="9">${empty('Nobody to show')}</td></tr>`}</tbody></table></div>
@@ -2448,6 +2448,11 @@ A.rotaPublish=()=>{ const ws=U.t.rw||wkStart(today()); const dr=wkShifts(ws).fil
 /* a section head sends their section's drafts to the owner; nobody else is told until the owner publishes */
 A.rotaSend=()=>{ const m=me(); if(!rotaHead(m))return; const ws=U.t.rw||wkStart(today()); const dr=wkShifts(ws).filter(s=>!s.pub&&!s.snt&&headOwns(m,s)); if(!dr.length)return; const o=rotaOwner(), on=firstName(o)||'the owner'; const secs=joinAnd(uniq(dr.map(s=>secOfShift(s).name).filter(Boolean)));
   ask('Send '+plural(dr.length,'shift')+' to '+on+'?','Send',()=>{ const ts=Date.now(); dr.forEach(s=>{ s.snt={by:m.id,ts} }); S.people.filter(p=>!p.archived&&isAdmin(p)&&p.id!==m.id).forEach(a=>notify(a.id,(secs||'Rota')+' sent by '+firstName(m)+' for the week of '+fdm(ws)+' ('+plural(dr.length,'shift')+')','rota')); commit(); toast('Sent to '+on+'. Staff are told when '+on+' publishes.') },false,'Staff see nothing until '+on+' publishes the week.') };
+/* a safety net: shifts that sit on someone's approved time off (people they did not clock in on) are listed with one button to take them off */
+const rotaClashes=(shs)=>shs.filter(x=>x.pid&&(!rotaHead()||headOwns(me(),x))&&S.leave.some(l=>l.pid===x.pid&&l.st==='approved'&&!l.half&&x.date>=l.from&&x.date<=l.to)&&!S.entries.some(e=>e.pid===x.pid&&e.date===x.date));
+function leaveClashCard(ws,shs){ const c=rotaClashes(shs); if(!c.length)return ''; const names=uniq(c.map(x=>firstName(P(x.pid))));
+  return `<div class="card pad" style="margin-bottom:14px"><b>${esc(joinAnd(names))} ${names.length>1?'have':'has'} time off but ${plural(c.length,'shift')} on the rota.</b><div style="margin-top:8px"><button class="btn sm pri" data-a="rotaLeaveFix" data-ws="${ws}">Take ${c.length===1?'it':'them'} off the rota</button></div></div>` }
+A.rotaLeaveFix=d=>{ const ws=d.ws||U.t.rw||wkStart(today()); const c=rotaClashes(wkShifts(ws)); if(!c.length)return; const ids=new Set(c.map(x=>x.id)); S.shifts=S.shifts.filter(x=>!ids.has(x.id)); commit(); toast(plural(c.length,'shift')+' taken off the rota') };
 function sentCard(ws,shs){ const sent=shs.filter(s=>s.snt&&!s.pub); if(!sent.length)return ''; const by=new Map(); sent.forEach(s=>{ const k=s.snt.by; if(!by.has(k))by.set(k,[]); by.get(k).push(s) });
   const rows=[...by.entries()].map(([id,l])=>{ const h=P(id); const secs=uniq(l.map(s=>secOfShift(s).name).filter(Boolean)); return `<div style="margin:4px 0"><b>${esc(joinAnd(secs)||'Rota')}</b> sent by ${esc(firstName(h)||'a manager')} <span class="mut">· ${plural(l.length,'shift')}</span></div>` }).join('');
   return `<div class="card pad" style="margin-bottom:14px"><b>Waiting for you</b>${rows}<div class="mut" style="margin-top:4px">Press Publish to send the week to staff.</div></div>` }
@@ -2646,7 +2651,7 @@ A.lvReview=d=>{ const l=S.leave.find(x=>x.id===d.id); if(!l)return; const p=P(l.
       const changed=!(asked.from===l.from&&asked.to===l.to); if(changed)l.orig=asked; else delete l.orig;
       const m=(v.msg||'').trim(); const pol=POL(l.pol).name.toLowerCase();
       notify(l.pid,changed?'Your '+pol+' was approved for '+lvRange(l)+' instead of '+lvRange(asked)+(m?'. '+m:''):'Your '+pol+' ('+lvRange(l)+') was approved'+(m?'. '+m:''),'leave');
-      lvDone(l); commit(); toast(pend?(changed?'Approved with new dates':'Approved'):'Dates saved') }}) };
+      lvDone(l); const gone=lvClear(l); commit(); toast((pend?(changed?'Approved with new dates':'Approved'):'Dates saved')+(gone?'. '+plural(gone,'shift')+' taken off the rota':'')) }}) };
 A.lvRejectPn=d=>{ const l=S.leave.find(x=>x.id===d.id); if(!l)return; const m=($('#pnl-body [name=msg]')||{}).value||''; l.st='rejected';
   notify(l.pid,'Your '+POL(l.pol).name.toLowerCase()+' ('+lvRange(l)+') was declined'+(m.trim()?'. '+m.trim():''),'leave'); lvDone(l); commit(); closePanel(); toast('Rejected') };
 A.lvDel=d=>{ const l=S.leave.find(x=>x.id===d.id); if(!l)return; ask(l.pid===me().id&&l.st==='pending'?'Cancel this request?':'Delete this time off?','Yes, delete',()=>{ S.leave=S.leave.filter(x=>x.id!==l.id); commit(); toast('Removed') },true,lvRange(l)) };
@@ -2667,8 +2672,12 @@ A.lvAdd=d=>{ if(isTablet(me())){ toast('The Tablet login does not take time off.
       const half=!!v.half&&v.from===v.to; const n=leaveDays(v.pid,v.from,v.to,half,v.pol); if(n===0){toast('No working days in that range.');return false}
       const auto=mg&&v.auto; const l={id:uid(),pid:v.pid,pol:v.pol,from:v.from,to:v.to,half,note:(v.note||'').trim(),st:auto?'approved':'pending',ts:Date.now()}; S.leave.push(l);
       const p=P(v.pid); if(!auto&&v.pid===me().id){ const g=G(p.g); const to=uniq([g&&g.mgr].filter(Boolean).concat(S.people.filter(x=>x.role==='owner'||x.role==='admin').map(x=>x.id))).filter(i=>i!==p.id); to.forEach(i=>notify(i,p.name+' requested time off for '+lvRange(l),'leave')) } else if(v.pid!==me().id)notify(v.pid,'Time off was added for you: '+lvRange(l),'leave');
-      commit(); toast(auto?'Time off added':'Request sent') }}) };
+      const gone=auto?lvClear(l):0; commit(); toast((auto?'Time off added':'Request sent')+(gone?'. '+plural(gone,'shift')+' taken off the rota':'')) }}) };
 
+/* approved time off takes that person off the rota for those days (13 Dec 2026): Yasin's leave was approved while his shifts stayed on the rota.
+   Days they already clocked in, and half days, are left alone. */
+const lvClash=(l,only)=>S.shifts.filter(x=>l.st==='approved'&&!l.half&&x.pid===l.pid&&x.date>=l.from&&x.date<=l.to&&(!only||only(x))&&!S.entries.some(e=>e.pid===x.pid&&e.date===x.date));
+function lvClear(l){ const c=lvClash(l); if(!c.length)return 0; const ids=new Set(c.map(x=>x.id)); S.shifts=S.shifts.filter(x=>!ids.has(x.id)); return c.length }
 /* once a request is decided, its "requested time off" message is cleared for everyone (6 Dec 2026) */
 function lvDone(l){ (S.notifs||[]).forEach(n=>{ if(!n.read&&n.kind==='leave'&&n.ts===l.ts&&/requested time off/i.test(n.text||''))n.read=true }) }
 
@@ -4234,7 +4243,7 @@ function qrEnsureCodes(){ const m=me(); if(!m||!isAdmin(m))return; let ch=false;
    A tablet left open all day never reloads the page, so it kept running an old copy of the app
    (the kiosk refused fresh QR codes because it still used the first version's timing).
    The app now checks a small version file and reloads itself when nobody is in the middle of something. */
-const BUILD='d42a539f03d0';
+const BUILD='623b3ad4669b';
 let updNew=false, updAt=0;
 function updBusy(){ const a=document.activeElement; if(a&&/INPUT|SELECT|TEXTAREA/.test(a.tagName))return true; if(PN||$('#mdl-root .mdl'))return true; if(U.kiosk&&U.kq)return true; if(typeof SYNC!=='undefined'&&(SYNC.busy||SYNC.dirty))return true; return false }
 function updGo(){ try{ sessionStorage.setItem('pv-upd',String(Date.now())) }catch(e){} location.reload() }
@@ -4307,6 +4316,7 @@ I.cvOn=el=>{ const b=el.closest('.cvb'); if(b)b.classList.toggle('off',!el.check
 { const f=A.shiftEdit; A.shiftEdit=function(d){ const m=me(); if(rotaHead(m)){ const e=d&&d.id?S.shifts.find(x=>x.id===d.id):null; const bad=e?!headOwns(m,e):(d&&d.pid&&P(d.pid)?!headOwnsP(m,P(d.pid)):false); if(bad){ toast('That is not your section. '+(firstName(rotaOwner())||'The owner')+' changes it.'); return } } return f.apply(this,arguments) } }
 { const f=A.shiftDel; A.shiftDel=function(d){ const m=me(); if(rotaHead(m)){ const e=S.shifts.find(x=>x.id===d.id); if(e&&!headOwns(m,e)){ toast('That is not your section.'); return } } return f.apply(this,arguments) } }
 { const f=A.rotaSend; if(typeof f==='function')A.rotaSend=function(){ if(!rotaCan()){ toast('Only a manager can change the rota.'); return } return f.apply(this,arguments) } }
+{ const f=A.rotaLeaveFix; if(typeof f==='function')A.rotaLeaveFix=function(){ if(!rotaCan()){ toast('Only a manager can change the rota.'); return } return f.apply(this,arguments) } }
 
 /* ---- 64-rota-lock.js ---- */
 /* ===== Rota set-up is for the owner and admins (28 Nov 2026) =====
