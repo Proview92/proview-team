@@ -120,7 +120,7 @@ const ROLES=[['admin','Admin'],['manager','Manager'],['member','Staff']];
 const roleName=r=>({owner:'Admin',admin:'Admin',manager:'Manager',member:'Staff'}[r]||r);
 const FEATS=[['timesheets','Timesheets','Team timesheets, live locations, clock-ins'],['approvals','Approvals','Approve or reopen timesheets'],['rota','Rota','Shifts, cover needs, rota settings'],['tasks','Tasks','Tasks and templates'],['timeoff','Time off','Team leave requests'],['reports','Reports','Reports and exported files'],['payslips','Payslips & P45s','Upload and manage documents'],['people','People','Edit team profiles and send invites'],['ai','Proview AI','Ask questions about the data'],['settings','Settings pages','View settings pages']];
 const MGR_DEF=['timesheets','approvals','rota','tasks','timeoff','reports','payslips','people','ai','settings'];
-function feat(p,k){ if(!p)return false; if(p.role==='owner'||p.role==='admin')return true; if(p.feats&&p.feats[k]!==undefined)return !!p.feats[k]; return p.role==='manager'&&MGR_DEF.includes(k) }
+function feat(p,k){ if(!p)return false; if(p.role==='owner'||p.role==='admin')return true; if(p.feats&&p.feats[k]!==undefined)return !!p.feats[k]; if(k==='rota'&&p.role==='member')return true; /* staff see the published rota (view only) unless someone turns it off (13 Dec 2026) */ return p.role==='manager'&&MGR_DEF.includes(k) }
 const isAdmin=p=>p&&(p.role==='owner'||p.role==='admin');
 const isMgr=p=>p&&(isAdmin(p)||p.role==='manager');
 const isTop=p=>p&&p.role!=='member'; // sees admin-style menu
