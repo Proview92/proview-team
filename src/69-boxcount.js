@@ -1,0 +1,31 @@
+/* ===== A task can ask for a number before it is ticked (13 Dec 2026) =====
+   "Sunny Oranges delivery: count the boxes" asks how many boxes came, and the owner sees the tally on the Deliveries tab.
+   The task keeps task.needNum (the question, for example "Boxes received") and task.nv[date]={n,by,at}. */
+const nvAsk=t=>!!(t&&String(t.needNum||'').trim());
+const nvOf=(t,d)=>t&&t.nv&&t.nv[d];
+const nvWhole=v=>{ v=String(v==null?'':v).trim(); return /^\d{1,4}$/.test(v)?Number(v):null };
+let NVC=null;
+function nvPrompt(t,d,cont){ const cur=nvOf(t,d); NVC={t:t.id,d,cont};
+  modal(`<h2>${esc(t.needNum)}</h2><p class="mut" style="margin:0 0 12px">${esc(t.title)}</p><input id="nvin" type="number" inputmode="numeric" min="0" step="1" value="${cur?cur.n:''}" style="font-size:30px;text-align:center;width:100%;box-sizing:border-box" autocomplete="off" aria-label="${esc(t.needNum)}"><div class="r" style="margin-top:14px"><button class="btn" data-a="mclose">Cancel</button><button class="btn pri" data-a="nvOk">Save</button></div>`) }
+A.nvOk=()=>{ const x=NVC; if(!x)return; const t=S.tasks.find(y=>y.id===x.t); const n=nvWhole(($('#nvin')||{}).value); if(!t)return; if(n==null){ toast('Write a whole number. Write 0 if none came.'); return }
+  t.nv=t.nv||{}; t.nv[x.d]={n,by:(me()||{}).id||'',at:Date.now()}; closeModal(); NVC=null; commit(); if(x.cont)x.cont() };
+A.nvEdit=d=>{ const t=S.tasks.find(x=>x.id===d.id); if(!t||!nvAsk(t))return; nvPrompt(t,d.d,()=>{ closePanel(); toast('Saved') }) };
+/* shown inside the task: the number so far, and a Change button for a manager */
+function nvBlock(t,d){ if(!nvAsk(t))return ''; const v=nvOf(t,d); const who=v&&P(v.by)?String(P(v.by).name).split(' ')[0]:'';
+  return `<div class="tkph" style="margin-top:12px"><h3>${esc(t.needNum)}${v?'':' <span class="chip amber">Needed to finish</span>'}</h3><p style="margin:0 0 6px;font-size:20px"><b>${v?v.n:'Not counted yet'}</b>${v&&who?` <span class="mut">· ${esc(who)}</span>`:''}</p>${(v?isMgr(me()):true)?`<button type="button" class="btn sm" data-a="nvEdit" data-id="${t.id}" data-d="${d}">${v?'Change':'Add the number'}</button>`:''}</div>` }
+/* the app: ask first, then carry on with the tick */
+{ const f=A.tkTog; A.tkTog=function(d){ const t=S.tasks.find(x=>x.id===d.id); if(nvAsk(t)){ const dn=d.pid?taskDoneBy(t,d.d,d.pid):taskState(t,d.d)==='done'; if(!dn&&!nvOf(t,d.d)&&!(d.d>today()&&!isMgr(me()))){ nvPrompt(t,d.d,()=>A.tkTog(d)); return } } return f.apply(this,arguments) } }
+{ const f=A.tkMove; A.tkMove=function(d){ const t=S.tasks.find(x=>x.id===d.id); if(d.to==='done'&&nvAsk(t)&&!nvOf(t,d.d)){ nvPrompt(t,d.d,()=>A.tkMove(d)); return } return f.apply(this,arguments) } }
+/* the kiosk: a big number pad in its own step */
+{ const f=A.kTk; A.kTk=function(d){ const q=U.kq; if(q&&q.pid){ const day=today(); const x=kTaskRows(q.pid,day).find(y=>y.t.id===d.id); if(x&&x.can&&!x.done&&nvAsk(x.t)&&!nvOf(x.t,day)){ q.nv={id:x.t.id,v:''}; q.step='num'; U.kForce=true; renderKiosk(); kClose(K_IDLE); return } } return f.apply(this,arguments) } }
+function kNumHtml(q){ const t=S.tasks.find(x=>x.id===(q.nv||{}).id)||{}; const v=(q.nv||{}).v||'';
+  return `<h2 style="text-align:center">${esc(t.needNum||'How many?')}</h2><p style="text-align:center;margin:0">${esc(t.title||'')}</p><div class="pinp num" aria-live="polite" style="font-size:44px">${esc(v)||'&nbsp;'}</div>${q.err?`<p style="color:#f68c82;text-align:center;margin:0">${esc(q.err)}</p>`:''}<div class="pad4">${[1,2,3,4,5,6,7,8,9].map(n=>`<button data-a="kNvPad" data-v="${n}">${n}</button>`).join('')}<button data-a="kNvPad" data-v="c" aria-label="Clear">C</button><button data-a="kNvPad" data-v="0">0</button><button data-a="kNvPad" data-v="x" aria-label="Delete">⌫</button></div><div class="r"><button class="btn" data-a="kGo" data-k="tasks">Cancel</button><button class="btn pri lg" data-a="kNvOk">Save and tick it</button></div>` }
+A.kNvPad=d=>{ const q=U.kq; if(!q||!q.nv)return; let v=q.nv.v||''; if(d.v==='c')v=''; else if(d.v==='x')v=v.slice(0,-1); else if(v.length<4)v+=d.v; q.nv.v=v; q.err=''; U.kForce=true; renderKiosk(); kClose(K_IDLE) };
+A.kNvOk=()=>{ const q=U.kq; if(!q||!q.nv||!q.pid)return; const t=S.tasks.find(x=>x.id===q.nv.id); const n=nvWhole(q.nv.v); if(!t)return; if(n==null){ q.err='Press the numbers. Press 0 if none came.'; U.kForce=true; renderKiosk(); kClose(K_IDLE); return }
+  const day=today(); t.nv=t.nv||{}; t.nv[day]={n,by:q.pid,at:Date.now()}; q.nv=null; q.err=''; q.step='tasks'; U.kForce=true; A.kTk({id:t.id}); if(q.step==='tasks'){ U.kForce=true; renderKiosk() } };
+/* the tally for the owner, on the Deliveries tab */
+function nvCard(){ if(!dvCanManage())return ''; const ts=S.tasks.filter(nvAsk); if(!ts.length)return ''; const t0=today(), w0=wkStart(t0), m0=t0.slice(0,7);
+  const rows=ts.map(t=>{ const e=Object.entries(t.nv||{}); const sm=f=>e.filter(([d])=>f(d)).reduce((a,[,v])=>a+(Number(v.n)||0),0); return {t,wk:sm(d=>d>=w0&&d<=addD(w0,6)),mo:sm(d=>d.slice(0,7)===m0),all:sm(()=>true)} });
+  const tot=rows.reduce((a,r)=>({wk:a.wk+r.wk,mo:a.mo+r.mo,all:a.all+r.all}),{wk:0,mo:0,all:0});
+  const last=[]; ts.forEach(t=>Object.entries(t.nv||{}).forEach(([d,v])=>last.push({t,d,v}))); last.sort((a,b)=>b.d.localeCompare(a.d)||(b.v.at||0)-(a.v.at||0));
+  return `<div class="card dv-card"><div class="hd"><h2>Counts from deliveries</h2></div><table class="t"><thead><tr><th>${ts.length>1?'Task':'Count'}</th><th class="r">This week</th><th class="r">This month</th><th class="r">All time</th></tr></thead><tbody>${rows.map(r=>`<tr><td><b>${esc(r.t.needNum)}</b><br><small class="mut">${esc(r.t.title)}</small></td><td class="r num">${r.wk}</td><td class="r num">${r.mo}</td><td class="r num"><b>${r.all}</b></td></tr>`).join('')}${rows.length>1?`<tr style="border-top:2px solid var(--line)"><td><b>Total</b></td><td class="r num"><b>${tot.wk}</b></td><td class="r num"><b>${tot.mo}</b></td><td class="r num"><b>${tot.all}</b></td></tr>`:''}</tbody></table>${last.length?`<div style="padding:10px 14px"><b>Latest</b>${last.slice(0,8).map(x=>`<div style="margin-top:4px">${esc(fdate(x.d))}: <b>${x.v.n}</b> <span class="mut">${esc(String((P(x.v.by)||{}).name||'').split(' ')[0])}</span></div>`).join('')}</div>`:`<p class="mut" style="margin:0;padding:14px">Nothing counted yet.</p>`}</div>` }
