@@ -5,6 +5,7 @@ const otOn=()=>otMode()!=='off';
 const OT_OFF={daily:{on:false,h:8,m:1},dbl:{on:false,h:12,m:1},weekly:{on:false,h:40,m:1},rest:{on:false,m:1},ph:{on:false,m:1}};
 const defSched=()=>S.schedules.find(s=>s.isDef)||S.schedules[0];
 const sched=p=>(p&&SC(p.sched))||defSched();
+const autoMin=sc=>Math.round((Number(sc&&sc.autoH)>0?Number(sc.autoH):6)*60);   /* hours after which the unpaid break comes off by itself: each schedule sets its own, 6 if never set (19 Dec 2026) */
 const unpaidBrk=sc=>sum((sc.brk||[]).filter(b=>!b.paid),b=>b.min||0);
 function planned(p,d){ const sc=sched(p); if(!sc||p.noTrack)return null; const c=sc.days[dow(d)]; if(!c||!c.on)return null; if(!c.from)return {from:null,to:null,brk:0,flex:true}; const f=mins(c.from),e=mins(c.to); return {from:f,to:e<=f?e+1440:e,brk:(e-f>=360)?unpaidBrk(sc):0} }
 /* What to SHOW as someone's shift: the published rota wins; the usual week is only the fallback (9 Dec 2026). Display only: pay and lateness are worked out elsewhere. */
@@ -38,7 +39,7 @@ function emin(e,p,pay){ // one entry -> minutes
   const gross=b-a;
   if(pay){ const r=S.tt.round; a=rd(a,r.inMode,r.inStep); b=rd(b,r.outMode,r.outStep); const g=r.grace||0;
     if(pl&&pl.from!=null){ if(a>pl.from&&a-pl.from<=g)a=pl.from; if(b<pl.to&&pl.to-b<=g&&!open)b=pl.to }
-    if(brk===0&&sc&&sc.auto&&(b-a)>=360)brk=unpaidBrk(sc) }
+    if(brk===0&&sc&&sc.auto&&(b-a)>=autoMin(sc)&&!(e.nb&&e.nb.st==='ok'))brk=unpaidBrk(sc) }
   /* paid time starts at the shift start: the published rota shift that day, else the usual week. Real clock-in stays on record; the owner can approve the early minutes (6 Dec 2026) */
   const eb=earlyBefore(e,p); const bW=eb&&!(pay&&false)?eb:0; const a0=a; a=a+Math.min(bW,Math.max(0,b-a));
   /* late is measured from the published rota shift for that day; the usual week is only the fallback (30 Nov 2026: 07:50 for an 08:00 shift showed as 50 min late) */
