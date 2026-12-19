@@ -13,6 +13,8 @@ function planShown(p,d){ const ws=wkStart(d); const wk=(S.shifts||[]).filter(s=>
 const fShift=(pl,sep)=>pl.from==null?'':pl.to==null?'from '+fT(pl.from):fT(pl.from)+(sep||' to ')+fT(pl.to);
 function isRest(p,d){ const sc=sched(p); const c=sc&&sc.days[dow(d)]; return !(c&&c.on) }
 function calOf(p){ return S.calendars.find(c=>c.members!=='all'&&(c.members||[]).includes(p.id))||S.calendars.find(c=>c.def)||S.calendars[0] }
+/* a day the business is closed (19 Dec 2026): a calendar date ticked Closed, or named Closed. Nobody is put on the rota for it unless a manager adds them. */
+function isClosed(d,p){ const c=calOf(p||{id:'-'}); const h=c&&c.dates.find(x=>x.d===d); return !!h&&!!(h.closed||/^\s*closed\s*$/i.test(h.n||'')) }
 function holName(d,p){ const c=calOf(p); const h=c&&c.dates.find(x=>x.d===d); return h?h.n:'' }
 function leaveOn(pid,d,any){ return S.leave.find(l=>l.pid===pid&&(l.st==='approved'||(any&&l.st==='pending'))&&d>=l.from&&d<=l.to) }
 /* The type a time off request starts on: the one the operator marked, otherwise unpaid leave, otherwise the first (3 Dec 2026).
