@@ -24,7 +24,7 @@ A.otHide=()=>{ S.tt.otMode='off'; commit(); toast('Overtime hidden and not count
 
 /* ----- Schedules ----- */
 const clone=o=>JSON.parse(JSON.stringify(o));
-const newSched=()=>({id:'new',name:'',type:'fixed',days:mkDays([0,1,2,3,4],'09:00','17:00'),hours:40,brk:[{id:uid(),name:'Lunch',min:30,paid:false,from:'12:00',to:'14:00'}],auto:true,autoH:6,pay:{early:false,split:''},ot:defOT(),locs:'any',isDef:false});
+const newSched=()=>({id:'new',name:'',type:'fixed',days:mkDays([0,1,2,3,4],'09:00','17:00'),hours:40,brk:[{id:uid(),name:'Lunch',min:30,paid:false,from:'12:00',to:'14:00'}],auto:false,autoH:6,pay:{early:false,split:''},ot:defOT(),locs:'any',isDef:false});
 function schMembers(id){ return S.people.filter(p=>!p.archived&&!p.noTrack&&(p.sched===id||(!p.sched&&SC(id)&&SC(id).isDef))) }
 A.schSel=d=>{ const s=SC(d.id); U.sd=clone(s); U.sd.mem=S.people.filter(p=>!p.archived&&p.sched===s.id).map(p=>p.id); U.t.schId=d.id; U.sdOpen={}; render() };
 A.schNew=()=>{ U.sd=newSched(); U.sd.mem=[]; U.t.schId='new'; U.sdOpen={}; render() };
