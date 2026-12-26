@@ -66,7 +66,7 @@ function feat(u: Any, k: string) {
 const anyFeat = (u: Any, list: string[]) => isAdminU(u) || list.some((k) => feat(u, k));
 const findIn = (st: Any, k: string, id: Any) => ((st && st[k]) || []).find((x: Any) => x && String(x.id) === String(id));
 
-const PSTRIP = ["pin", "rate", "email", "phone", "payNo", "payName", "contract", "otp", "code", "invited"];
+const PSTRIP = ["pin", "rate", "dayRate", "monthly", "email", "phone", "payNo", "payName", "contract", "otp", "code", "invited"];
 function docsLite(d: Any) {
   if (!d || typeof d !== "object") return d;
   const o: Any = {};
@@ -134,7 +134,7 @@ const WF: Record<string, string[]> = {
 };
 // Things a person can never change about themselves. "email" is here because, in this version, the email on a
 // profile decides which login becomes that person.
-const IMMUT = ["role", "feats", "rate", "locs", "licensed", "archived", "g", "sched", "contract", "earliest", "flex", "trial", "noTrack", "payNo", "payName", "start", "otp", "code", "email"];
+const IMMUT = ["role", "feats", "rate", "dayRate", "monthly", "locs", "licensed", "archived", "g", "sched", "contract", "earliest", "flex", "trial", "noTrack", "payNo", "payName", "start", "otp", "code", "email"];
 function statusOK(x: Any, ex: Any) { return !ex ? (x.st == null || x.st === "pending") : (x.st === ex.st || x.st === "pending"); }
 function ownUp(k: string, x: Any, ex: Any, u: Any) {
   switch (k) {
