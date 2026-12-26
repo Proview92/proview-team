@@ -50,6 +50,8 @@ const entFilter=(pid,d)=>S.entries.filter(e=>e.pid===pid&&e.date===d&&(U.loc==='
 function dayCalc(p,d,pay){ const es=entFilter(p.id,d); let worked=0,brk=0,open=false,late=0,first=null,last=null,fin=1e9; es.forEach(e=>{const m=emin(e,p,pay); worked+=m.worked; brk+=m.brk; if(m.open)open=true; if(!m.hours&&m.inR!=null&&m.inR<fin){ fin=m.inR; late=m.late } if(!m.hours){ if(first==null||m.inR<first)first=m.inR; if(last==null||m.outR>last)last=m.outR }}); return {worked,brk,n:es.length,open,late,es,first,last} }
 function otFor(p,sc){ const m=otMode(); if(m==='off')return OT_OFF; if(m==='rules')return (sc&&sc.ot)||defOT(); const o=otPolOf(p), w=o.weekly||{}, h=Number(p.contract)||0; const weekly=w.mode==='contract'?{on:h>0,h,m:w.m||1.5}:w.mode==='hours'?{on:true,h:w.h||40,m:w.m||1.5}:{on:false,h:40,m:1.5}; return {daily:o.daily||OT_OFF.daily,dbl:o.dbl||OT_OFF.dbl,weekly,rest:o.rest||OT_OFF.rest,ph:o.ph||OT_OFF.ph,eve:o.eve||{on:false,from:'20:00',m:2}} }
 function eveMin(r,from){ let t=0; (r.es||[]).forEach(e=>{ if(e.src==='hours')return; const a=e.in; let b=e.out==null?nowFor(e):e.out; if(b<a)b+=1440; t+=Math.max(0,b-Math.max(a,from)) }); return t }
+/* fixed monthly pay (26 Dec 2026): the same amount every month, spread over the days of that month, whatever the hours */
+const monthDay=(p,d)=>{ const t=pd(d); return (Number(p.monthly)||0)/new Date(t.getFullYear(),t.getMonth()+1,0).getDate() };
 function weekCalc(p,ws,pay){
   const sc=sched(p), ot=otFor(p,sc), rate=p.rate||0;
   const rows=weekDays(ws).map(d=>{ const dc=dayCalc(p,d,pay); return {date:d,...dc,rest:isRest(p,d),hol:holName(d,p),leave:leaveOn(p.id,d),reg:0,prem:0,cw:0} });
@@ -61,12 +63,12 @@ function weekCalc(p,ws,pay){
     if(ot.eve&&ot.eve.on&&rg>0){ const ev=Math.min(rg,eveMin(r,mins(ot.eve.from||'20:00'))); if(ev>0){ rg-=ev; cw+=ev*ot.eve.m; r.eve=ev; eveTot+=ev } }
     r.reg=rg; r.prem=pm; r.cw=cw; regTot+=rg; premMin+=pm; wcost+=cw });
   if(ot.weekly.on){ const th=ot.weekly.h*60; if(regTot>th){ let left=regTot-th; for(let i=rows.length-1;i>=0&&left>0;i--){ const take=Math.min(rows[i].reg,left); if(take){ rows[i].reg-=take; rows[i].prem+=take; rows[i].cw+=take*ot.weekly.m; left-=take; premMin+=take; wcost+=take*ot.weekly.m; regTot-=take } } } }
-  return {rows,eve:eveTot,worked:sum(rows,r=>r.worked),brk:sum(rows,r=>r.brk),reg:regTot,ot:premMin,cost:(Number(p.dayRate)>0?Number(p.dayRate)*rows.filter(r=>r.worked>0).length:rate*((regTot+wcost)/60)),n:sum(rows,r=>r.n),rate}
+  return {rows,eve:eveTot,worked:sum(rows,r=>r.worked),brk:sum(rows,r=>r.brk),reg:regTot,ot:premMin,cost:(Number(p.monthly)>0?sum(rows,r=>monthDay(p,r.date)):Number(p.dayRate)>0?Number(p.dayRate)*rows.filter(r=>r.worked>0).length:rate*((regTot+wcost)/60)),n:sum(rows,r=>r.n),rate}
 }
 function rangeCalc(people,from,to,pay){ // totals for a date range across people
   const out={worked:0,brk:0,ot:0,cost:0,n:0,byDay:{},byPerson:{}};
   for(let d=from;d<=to;d=addD(d,1))out.byDay[d]=0;
-  people.forEach(p=>{ const pp={worked:0,brk:0,ot:0,cost:0,n:0,days:0}; const seen={}; for(let ws=wkStart(from);ws<=to;ws=addD(ws,7)){ const w=weekCalc(p,ws,pay); w.rows.forEach(r=>{ if(r.date<from||r.date>to)return; pp.worked+=r.worked; pp.brk+=r.brk; pp.ot+=r.prem; pp.n+=r.n; if(r.worked>0)pp.days++; out.byDay[r.date]+=r.worked; pp.cost+=(Number(p.dayRate)>0?(r.worked>0?Number(p.dayRate):0):(p.rate||0)*((r.reg+r.cw)/60)) }) } out.byPerson[p.id]=pp; out.worked+=pp.worked; out.brk+=pp.brk; out.ot+=pp.ot; out.cost+=pp.cost; out.n+=pp.n });
+  people.forEach(p=>{ const pp={worked:0,brk:0,ot:0,cost:0,n:0,days:0}; const seen={}; for(let ws=wkStart(from);ws<=to;ws=addD(ws,7)){ const w=weekCalc(p,ws,pay); w.rows.forEach(r=>{ if(r.date<from||r.date>to)return; pp.worked+=r.worked; pp.brk+=r.brk; pp.ot+=r.prem; pp.n+=r.n; if(r.worked>0)pp.days++; out.byDay[r.date]+=r.worked; pp.cost+=(Number(p.monthly)>0?monthDay(p,r.date):Number(p.dayRate)>0?(r.worked>0?Number(p.dayRate):0):(p.rate||0)*((r.reg+r.cw)/60)) }) } out.byPerson[p.id]=pp; out.worked+=pp.worked; out.brk+=pp.brk; out.ot+=pp.ot; out.cost+=pp.cost; out.n+=pp.n });
   return out }
 function weekStatus(p,ws){ const es=S.entries.filter(e=>e.pid===p.id&&e.date>=ws&&e.date<=addD(ws,6)&&(U.loc==='all'||(e.loc||oneLoc())===U.loc)); if(!es.length)return 'none'; if(es.some(e=>e.st==='rejected'))return 'rejected'; if(es.every(e=>e.st==='approved'))return 'approved'; return 'pending' }
 function whoState(p){ const e=S.entries.find(x=>x.pid===p.id&&x.out==null&&x.src!=='hours'); if(!e)return {st:'out'}; return {st:e.bs!=null?'break':'in',e} }
